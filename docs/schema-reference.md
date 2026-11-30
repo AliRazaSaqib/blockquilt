@@ -255,3 +255,24 @@ Keyboard-accessible tabs, each containing nested blocks.
 | `id`       | string  |          | min 1 chars, max 64 chars, identifier |             |
 | `label`    | string  | yes      | max 60 chars                          |             |
 | `children` | block[] | yes      | max 50 items                          |             |
+
+## `timeline`
+
+A vertical, chronological list of dated events.
+
+| Prop     | Type                      | Required | Limits                                | Description                                                     |
+| -------- | ------------------------- | -------- | ------------------------------------- | --------------------------------------------------------------- |
+| `type`   | `"timeline"`              | yes      |                                       |                                                                 |
+| `id`     | string                    |          | min 1 chars, max 64 chars, identifier | Optional stable id. Used as the React key and for host lookups. |
+| `title`  | string                    |          | max 300 chars                         | Heading shown above the timeline; also its accessible name.     |
+| `events` | object[]                  | yes      | min 1 items, max 100 items            |                                                                 |
+| `format` | `"plain"` \| `"markdown"` |          |                                       | Applies to event descriptions.                                  |
+
+#### `events[]`
+
+| Prop          | Type                                    | Required | Limits         | Description                                                                                                                                        |
+| ------------- | --------------------------------------- | -------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `date`        | string                                  | yes      | max 40 chars   | When it happened, e.g. "2024-03-15", "March 2024" or "Q1 2025". ISO dates (YYYY, YYYY-MM, YYYY-MM-DD) are also exposed as machine-readable values. |
+| `title`       | string                                  | yes      | max 300 chars  |                                                                                                                                                    |
+| `description` | string                                  |          | max 2000 chars |                                                                                                                                                    |
+| `status`      | `"done"` \| `"current"` \| `"upcoming"` |          |                | Progress state. At most one event should be "current".                                                                                             |

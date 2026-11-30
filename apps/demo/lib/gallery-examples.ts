@@ -206,4 +206,35 @@ export const galleryExamples: Array<{ type: string; label: string; blocks: Block
       },
     ],
   },
+  {
+    type: "timeline",
+    label: "Timeline",
+    blocks: [
+      {
+        type: "timeline",
+        title: "Product roadmap",
+        format: "markdown",
+        events: [
+          {
+            date: "2025-01-15",
+            title: "Private beta",
+            status: "done",
+            description: "First **50 teams** onboarded.",
+          },
+          {
+            date: "2025-04",
+            title: "Public launch",
+            status: "current",
+            description: "Self-serve signup and the free tier.",
+          },
+          {
+            date: "Q3 2025",
+            title: "Enterprise",
+            status: "upcoming",
+            description: "SSO, audit logs and a 99.9% SLA.",
+          },
+        ],
+      },
+    ],
+  },
 ];

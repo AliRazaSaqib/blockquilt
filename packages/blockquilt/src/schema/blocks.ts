@@ -277,6 +277,30 @@ export const StatsBlockSchema = z
   })
   .describe("A row of key metrics.");
 
+export const TimelineEventSchema = z.object({
+  date: label(40).describe(
+    'When it happened, e.g. "2024-03-15", "March 2024" or "Q1 2025". ISO dates (YYYY, YYYY-MM, YYYY-MM-DD) are also exposed as machine-readable values.',
+  ),
+  title: label(),
+  description: text(LIMITS.maxCellLength).optional(),
+  status: z
+    .enum(["done", "current", "upcoming"])
+    .optional()
+    .describe('Progress state. At most one event should be "current".'),
+});
+
+export const TimelineBlockSchema = z
+  .object({
+    type: z.literal("timeline"),
+    id: blockId().optional(),
+    title: label()
+      .optional()
+      .describe("Heading shown above the timeline; also its accessible name."),
+    events: z.array(TimelineEventSchema).min(1).max(LIMITS.maxItems),
+    format: textFormat.optional().describe("Applies to event descriptions."),
+  })
+  .describe("A vertical, chronological list of dated events.");
+
 // ---------------------------------------------------------------------------
 // Container blocks
 // ---------------------------------------------------------------------------
@@ -347,6 +371,8 @@ export type ChartBlock = z.infer<typeof ChartBlockSchema>;
 export type AlertBlock = z.infer<typeof AlertBlockSchema>;
 export type StatItem = z.infer<typeof StatItemSchema>;
 export type StatsBlock = z.infer<typeof StatsBlockSchema>;
+export type TimelineEvent = z.infer<typeof TimelineEventSchema>;
+export type TimelineBlock = z.infer<typeof TimelineBlockSchema>;
 
 type CardBase = z.infer<typeof CardBlockShallowSchema>;
 type TabsBase = z.infer<typeof TabsBlockShallowSchema>;
@@ -366,7 +392,8 @@ export type Block =
   | AlertBlock
   | ButtonBlock
   | StatsBlock
-  | TabsBlock;
+  | TabsBlock
+  | TimelineBlock;
 
 export type BlockType = Block["type"];
 
@@ -389,6 +416,7 @@ export const BUILTIN_BLOCK_TYPES = [
   "button",
   "stats",
   "tabs",
+  "timeline",
 ] as const satisfies readonly BlockType[];
 
 /** Strict schema for any single built-in block, children validated recursively. */
@@ -405,6 +433,7 @@ export const BlockSchema: z.ZodType<Block> = z.discriminatedUnion(
     ButtonBlockSchema,
     StatsBlockSchema,
     TabsBlockSchema,
+    TimelineBlockSchema,
   ],
   {
     error: (issue) =>
@@ -429,4 +458,5 @@ export const shallowBlockSchemas = {
   button: ButtonBlockSchema,
   stats: StatsBlockSchema,
   tabs: TabsBlockShallowSchema,
+  timeline: TimelineBlockSchema,
 } as const satisfies Record<BlockType, z.ZodType>;

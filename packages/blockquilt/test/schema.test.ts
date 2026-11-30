@@ -8,6 +8,7 @@ import {
   LIMITS,
   TableBlockSchema,
   TextBlockSchema,
+  TimelineBlockSchema,
   createDocumentSchema,
   measureBlocks,
 } from "../src/schema";
@@ -117,6 +118,26 @@ describe("block schemas", () => {
       ChartBlockSchema.safeParse({ type: "chart", kind: "bar", data: [{ label: "a", value: 1 }] })
         .success,
     ).toBe(false);
+  });
+
+  it("validates timeline events and caps their number", () => {
+    const event = { date: "2025-01-01", title: "Launch" };
+    const timeline = (events: unknown[]) =>
+      TimelineBlockSchema.safeParse({ type: "timeline", events });
+    expect(timeline([event]).success).toBe(true);
+    expect(timeline([]).success).toBe(false);
+    expect(timeline(Array.from({ length: LIMITS.maxItems + 1 }, () => event)).success).toBe(false);
+    expect(timeline([{ title: "No date" }]).success).toBe(false);
+    expect(timeline([{ ...event, date: "x".repeat(41) }]).success).toBe(false);
+    expect(timeline([{ ...event, status: "blocked" }]).success).toBe(false);
+  });
+
+  it("strips unknown timeline event props such as links and icons", () => {
+    const parsed = TimelineBlockSchema.parse({
+      type: "timeline",
+      events: [{ date: "2025", title: "Go", href: "javascript:alert(1)", icon: "<svg/>" }],
+    });
+    expect(Object.keys(parsed.events[0]!).sort()).toEqual(["date", "title"]);
   });
 });
 
