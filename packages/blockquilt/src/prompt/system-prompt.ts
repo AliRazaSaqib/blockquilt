@@ -20,6 +20,7 @@ BLOCK TYPES (discriminated by "type")
 - button: {"type":"button","label":string,"actionId":string,"variant"?:"primary"|"secondary"|"ghost"|"danger","payload"?:{[key]:string|number|boolean|null}}
 - stats: {"type":"stats","items":[{"label":string,"value":string|number,"change"?:string,"trend"?:"up"|"down"|"neutral"}]}
 - tabs: {"type":"tabs","label"?:string,"tabs":[{"label":string,"children":[blocks]}]}
+- timeline: {"type":"timeline","title"?:string,"events":[{"date":string,"title":string,"description"?:string,"status"?:"done"|"current"|"upcoming"}]} for chronological events, roadmaps and histories. Prefer ISO dates (YYYY-MM-DD).
 
 RULES
 - Ids, actionIds, field names and column keys use only letters, digits, _ - . : (e.g. "signup-form").

@@ -125,6 +125,16 @@ export const kitchenSink: BlockQuiltDocument = {
         { label: "Yearly", children: [{ type: "text", content: "$100/year" }] },
       ],
     },
+    {
+      type: "timeline",
+      title: "Launch plan",
+      format: "markdown",
+      events: [
+        { date: "2025-01", title: "Beta", status: "done" },
+        { date: "2025-03-15", title: "Public launch", status: "current", description: "**v1.0**" },
+        { date: "Q3 2025", title: "Enterprise tier", status: "upcoming" },
+      ],
+    },
   ],
 };
 

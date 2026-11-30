@@ -29,6 +29,7 @@ import {
   BlockButton,
   BlockStats,
   BlockTabs,
+  BlockTimeline,
   BlockSkeleton,
 } from "blockquilt";
 

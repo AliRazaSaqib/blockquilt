@@ -40,7 +40,7 @@ Most teams hand-roll this: a JSON format, a switch statement, some components, a
 
 ## Features
 
-- 10 blocks: `text`, `card`, `table`, `list`, `form`, `chart` (bar, line, pie), `alert`, `button`, `stats`, `tabs`
+- 11 blocks: `text`, `card`, `table`, `list`, `form`, `chart` (bar, line, pie), `alert`, `button`, `stats`, `tabs`, `timeline`
 - `<BlockQuilt />` renderer with per-block validation, so one bad block never breaks the response
 - Configurable fallback: hidden in production, a visible warning in development, plus `onError`
 - `useBlockQuiltStream()` for strings, `ReadableStream`s and async iterables
@@ -172,18 +172,19 @@ npx degit AliRazaSaqib/blockquilt/templates/nextjs-starter my-app
 
 A document is `{ "version": "1", "blocks": [...] }`. Every block is discriminated by `type`.
 
-| Block    | Key props                                                                     | Notes                                                                        |
-| -------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `text`   | `content`, `variant` (body · heading · caption), `level`, `format`            | `format: "markdown"` allows `**bold**`, `*italic*`, `` `code` ``, safe links |
-| `card`   | `title`, `description`, `children[]`, `actions[]`                             | Container, rendered as a named `<section>`                                   |
-| `table`  | `columns[{key,label,align}]`, `rows[]`, `caption`                             | Up to 500 rows, keyboard-scrollable region                                   |
-| `list`   | `items[]`, `ordered`, `format`                                                | Up to 100 items                                                              |
-| `form`   | `id`, `fields[]`, `submitLabel`                                               | text, email, number, textarea, select, checkbox, radio, date                 |
-| `chart`  | `kind` (bar · line · pie), `title`, `data[]` or `series[]`, `summary`, `unit` | SVG, with a generated text summary and a data table                          |
-| `alert`  | `variant` (info · success · warning · error), `title`, `message`              | Meaning never conveyed by color alone                                        |
-| `button` | `label`, `actionId`, `variant`, `payload`                                     | Emits `onAction`; never runs code                                            |
-| `stats`  | `items[{label,value,change,trend}]`                                           | Description list                                                             |
-| `tabs`   | `label`, `tabs[{label, children[]}]`                                          | WAI-ARIA tabs with arrow/Home/End keys                                       |
+| Block      | Key props                                                                     | Notes                                                                        |
+| ---------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `text`     | `content`, `variant` (body · heading · caption), `level`, `format`            | `format: "markdown"` allows `**bold**`, `*italic*`, `` `code` ``, safe links |
+| `card`     | `title`, `description`, `children[]`, `actions[]`                             | Container, rendered as a named `<section>`                                   |
+| `table`    | `columns[{key,label,align}]`, `rows[]`, `caption`                             | Up to 500 rows, keyboard-scrollable region                                   |
+| `list`     | `items[]`, `ordered`, `format`                                                | Up to 100 items                                                              |
+| `form`     | `id`, `fields[]`, `submitLabel`                                               | text, email, number, textarea, select, checkbox, radio, date                 |
+| `chart`    | `kind` (bar · line · pie), `title`, `data[]` or `series[]`, `summary`, `unit` | SVG, with a generated text summary and a data table                          |
+| `alert`    | `variant` (info · success · warning · error), `title`, `message`              | Meaning never conveyed by color alone                                        |
+| `button`   | `label`, `actionId`, `variant`, `payload`                                     | Emits `onAction`; never runs code                                            |
+| `stats`    | `items[{label,value,change,trend}]`                                           | Description list                                                             |
+| `tabs`     | `label`, `tabs[{label, children[]}]`                                          | WAI-ARIA tabs with arrow/Home/End keys                                       |
+| `timeline` | `title`, `events[{date, title, description, status}]`, `format`               | Ordered list; ISO dates become `<time>`, current step gets `aria-current`    |
 
 Every limit, type and description: [docs/schema-reference.md](./docs/schema-reference.md) (generated from the Zod schemas).
 
@@ -297,7 +298,7 @@ Several good projects tackle generative UI. This table is based on each project'
 | ----------------------------------- | ------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
 | Approach                            | Fixed, vetted block vocabulary + JSON | Your component catalog (Zod) + JSON spec                  | Model designs a UI for a `value` (JSON DSL)    |
 | Frameworks                          | React                                 | React, Vue, Svelte, Solid, React Native, and more         | React (Next.js, React Router, Astro)           |
-| Built-in components                 | 10 blocks, Tailwind                   | 36 shadcn/ui components (optional package)                | Uses your components + HTML elements           |
+| Built-in components                 | 11 blocks, Tailwind                   | 36 shadcn/ui components (optional package)                | Uses your components + HTML elements           |
 | Streaming                           | ✅                                    | ✅                                                        | ✅                                             |
 | State, bindings, expressions        | No (host owns all state)              | ✅ (`$state`, `$cond`, `setState`, …)                     | Reactive updates via a hook                    |
 | Model can set `className` / styles  | No (stripped)                         | Depends on your catalog                                   | `className` appears in the schema              |
@@ -326,14 +327,13 @@ Several good projects tackle generative UI. This table is based on each project'
 
 Planned work, each scoped as a good first issue:
 
-1. **Timeline block.** A vertical timeline (`events[{date, title, description}]`) with semantic `<ol>` markup, axe tests and gallery/docs entries. A good tour of "how to add a block" in [CONTRIBUTING.md](./CONTRIBUTING.md#adding-a-new-block-type).
-2. **Accordion block.** Disclosure sections built on native `<details>/<summary>` (keyboard support for free), with nested children like `card`.
-3. **i18n for validation messages.** Accept a `messages` prop (or context) overriding `defaultMessages` in `form-validation.ts`, plus the dev fallback and chart summaries. Include an example locale.
-4. **More chart types.** Stacked bars, area and scatter in the existing dependency-free SVG renderer, each with generated summaries and data tables.
-5. **Storybook.** A Storybook (or Ladle) site with one story per block and variant, including the a11y addon and dark mode, deployed from CI.
-6. **Allow-listed image block.** `image` with `src` restricted to host-configured origins, required `alt` and lazy loading.
-7. **Zod 3.25 support.** Import from `zod/v4` so apps on Zod 3.25+ don't need a second copy.
-8. **Vue and Svelte ports.** Reuse the framework-free core (`blockquilt/schema`: schemas, parser, streaming) with native components.
+1. **Accordion block.** Disclosure sections built on native `<details>/<summary>` (keyboard support for free), with nested children like `card`. A good tour of "how to add a block" in [CONTRIBUTING.md](./CONTRIBUTING.md#adding-a-new-block-type) ([#11](https://github.com/AliRazaSaqib/blockquilt/issues/11)).
+2. **i18n for validation messages.** Accept a `messages` prop (or context) overriding `defaultMessages` in `form-validation.ts`, plus the dev fallback and chart summaries. Include an example locale ([#12](https://github.com/AliRazaSaqib/blockquilt/issues/12)).
+3. **More chart types.** Stacked bars, area and scatter in the existing dependency-free SVG renderer, each with generated summaries and data tables ([#13](https://github.com/AliRazaSaqib/blockquilt/issues/13)).
+4. **Storybook.** A Storybook (or Ladle) site with one story per block and variant, including the a11y addon and dark mode, deployed from CI ([#14](https://github.com/AliRazaSaqib/blockquilt/issues/14)).
+5. **Allow-listed image block.** `image` with `src` restricted to host-configured origins, required `alt` and lazy loading ([#15](https://github.com/AliRazaSaqib/blockquilt/issues/15)).
+6. **Zod 3.25 support.** Import from `zod/v4` so apps on Zod 3.25+ don't need a second copy ([#16](https://github.com/AliRazaSaqib/blockquilt/issues/16)).
+7. **Vue and Svelte ports.** Reuse the framework-free core (`blockquilt/schema`: schemas, parser, streaming) with native components ([#17](https://github.com/AliRazaSaqib/blockquilt/issues/17)).
 
 Out of scope for now: a visual builder and server-side persistence.
 

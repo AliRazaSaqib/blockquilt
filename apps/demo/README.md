@@ -2,6 +2,8 @@
 
 The live demo for [blockquilt](../../README.md): a chat page, a block gallery with a live JSON editor, and a security playground.
 
+**Live:** [blockquilt.vercel.app](https://blockquilt.vercel.app) · [Gallery](https://blockquilt.vercel.app/gallery) · [Security playground](https://blockquilt.vercel.app/security)
+
 ```bash
 # from the repository root
 pnpm install

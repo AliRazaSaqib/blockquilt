@@ -10,6 +10,7 @@ import { BlockStats } from "../components/Stats";
 import { BlockTable } from "../components/Table";
 import { BlockTabs } from "../components/Tabs";
 import { BlockText } from "../components/Text";
+import { BlockTimeline } from "../components/Timeline";
 import type { BlockComponentProps } from "../components/types";
 import { shallowBlockSchemas, type Block, type BlockType } from "../schema/blocks";
 
@@ -74,6 +75,7 @@ export const builtinComponents: BuiltinComponents = {
   button: BlockButton,
   stats: BlockStats,
   tabs: BlockTabs,
+  timeline: BlockTimeline,
 };
 
 function builtinDefinitions(): BlockDefinition[] {

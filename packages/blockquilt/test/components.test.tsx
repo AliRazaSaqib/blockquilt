@@ -11,6 +11,7 @@ import { BlockStats } from "../src/components/Stats";
 import { BlockTable } from "../src/components/Table";
 import { BlockTabs } from "../src/components/Tabs";
 import { BlockText } from "../src/components/Text";
+import { BlockTimeline } from "../src/components/Timeline";
 import type { ChartBlock } from "../src/schema";
 import { expectAccessible } from "./helpers";
 
@@ -197,6 +198,78 @@ describe("BlockList", () => {
     expect(container.querySelector("ul")?.children).toHaveLength(2);
     expect(container.querySelector("ol strong")).toHaveTextContent("c");
     await expectAccessible(container);
+  });
+});
+
+describe("BlockTimeline", () => {
+  it("renders a named, ordered list of events with status text", async () => {
+    const { container } = render(
+      <BlockTimeline
+        block={{
+          type: "timeline",
+          id: "plan",
+          title: "Launch plan",
+          events: [
+            { date: "2025-01", title: "Beta", status: "done" },
+            { date: "2025-03-15", title: "Launch", status: "current", description: "Go live" },
+            { date: "Q3 2025", title: "Enterprise", status: "upcoming" },
+          ],
+        }}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "Launch plan" });
+    expect(list.tagName).toBe("OL");
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent("Completed");
+    expect(items[1]).toHaveAttribute("aria-current", "step");
+    expect(items[1]).toHaveTextContent("Go live");
+    expect(items[2]).toHaveTextContent("Upcoming");
+    expect(container.querySelector('[data-blockquilt-id="plan"]')).not.toBeNull();
+    await expectAccessible(container);
+  });
+
+  it("only uses <time> for valid ISO dates", () => {
+    const { container } = render(
+      <BlockTimeline
+        block={{
+          type: "timeline",
+          events: [
+            { date: "2025", title: "A" },
+            { date: "2025-02-28", title: "B" },
+            { date: "2025-13", title: "C" },
+            { date: "Spring 2026", title: "D" },
+          ],
+        }}
+      />,
+    );
+    const times = [...container.querySelectorAll("time")].map((t) => t.getAttribute("dateTime"));
+    expect(times).toEqual(["2025", "2025-02-28"]);
+    expect(screen.getByText("Spring 2026")).toBeInTheDocument();
+    expect(screen.getByRole("list")).not.toHaveAttribute("aria-labelledby");
+  });
+
+  it("renders descriptions as text, with markdown only when enabled", () => {
+    const { container } = render(
+      <div>
+        <BlockTimeline
+          block={{
+            type: "timeline",
+            events: [{ date: "2025", title: "A", description: "<b>x</b>" }],
+          }}
+        />
+        <BlockTimeline
+          block={{
+            type: "timeline",
+            format: "markdown",
+            events: [{ date: "2025", title: "B", description: "**bold**" }],
+          }}
+        />
+      </div>,
+    );
+    expect(container.querySelector("b")).toBeNull();
+    expect(screen.getByText("<b>x</b>")).toBeInTheDocument();
+    expect(container.querySelector("strong")).toHaveTextContent("bold");
   });
 });
 
