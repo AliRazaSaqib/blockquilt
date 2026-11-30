@@ -28,12 +28,12 @@ jobs:
       - name: Create release PR or publish to npm
         uses: changesets/action@v2
         with:
-          version: pnpm version-packages
-          publish: pnpm release
-          title: "chore: release packages"
-          commit: "chore: release packages"
+          version-script: pnpm version-packages
+          publish-script: pnpm release
+          pr-title: "chore: release packages"
+          commit-message: "chore: release packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # No npm token: publishing uses npm Trusted Publishing (OIDC via id-token: write).
+          # Configure it on npmjs.com: package Settings > Trusted Publisher > GitHub Actions, workflow release.yml.
           NPM_CONFIG_PROVENANCE: "true"
