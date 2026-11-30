@@ -1,6 +1,8 @@
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlockQuilt, isSafeUrl, parseBlocks, type BlockQuiltError } from "../src";
+import { BlockAccordion } from "../src/components/Accordion";
+import { AccordionBlockSchema } from "../src/schema";
 import { kitchenSink } from "./fixtures";
 
 /**
@@ -50,6 +52,28 @@ afterEach(() => {
 });
 
 describe("security: malicious payloads are neutralized", () => {
+  it("renders hostile accordion titles as inert text and strips unsafe props", () => {
+    const title = "<img src=x onerror=alert(1)><script>alert(1)</script>";
+    const block = AccordionBlockSchema.parse({
+      type: "accordion",
+      className: "fixed inset-0",
+      items: [
+        {
+          title,
+          open: true,
+          onClick: "alert(1)",
+          style: { position: "fixed" },
+          dangerouslySetInnerHTML: { __html: title },
+          children: [],
+        },
+      ],
+    });
+    const { container } = render(<BlockAccordion block={block} />);
+    assertSafeDom(container);
+    expect(container.querySelector("summary")).toHaveTextContent(title);
+    expect(container.firstElementChild).not.toHaveClass("fixed");
+  });
+
   it("renders script tags and HTML as inert text", () => {
     const payload =
       '<script>alert("xss")</script><img src=x onerror=alert(1)><iframe src="javascript:alert(1)">';
@@ -65,6 +89,18 @@ describe("security: malicious payloads are neutralized", () => {
         rows: [{ a: payload }],
       },
       { type: "card", title: payload, description: payload },
+      {
+        type: "accordion",
+        className: "fixed inset-0",
+        items: [
+          {
+            title: payload,
+            open: true,
+            onClick: "alert(1)",
+            children: [{ type: "text", content: payload }],
+          },
+        ],
+      },
       { type: "chart", kind: "bar", title: payload, data: [{ label: payload, value: 1 }] },
     ]);
     expect(container.textContent).toContain('<script>alert("xss")</script>');

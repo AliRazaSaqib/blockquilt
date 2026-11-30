@@ -1,6 +1,6 @@
 /**
  * Returns the nested child block arrays of a raw (unvalidated) block, paired
- * with their path suffix. Knows about the built-in containers (card, tabs).
+ * with their path suffix. Knows about containers (card, tabs, accordion).
  */
 export function childBlockArrays(block: unknown): Array<{ path: string; blocks: unknown[] }> {
   if (typeof block !== "object" || block === null) return [];
@@ -16,6 +16,15 @@ export function childBlockArrays(block: unknown): Array<{ path: string; blocks: 
         const children = (tab as Record<string, unknown>).children;
         if (Array.isArray(children))
           out.push({ path: `.tabs[${index}].children`, blocks: children });
+      }
+    });
+  }
+  if (record.type === "accordion" && Array.isArray(record.items)) {
+    record.items.forEach((item, index) => {
+      if (typeof item === "object" && item !== null) {
+        const children = (item as Record<string, unknown>).children;
+        if (Array.isArray(children))
+          out.push({ path: `.items[${index}].children`, blocks: children });
       }
     });
   }

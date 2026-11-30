@@ -207,6 +207,57 @@ export const galleryExamples: Array<{ type: string; label: string; blocks: Block
     ],
   },
   {
+    type: "accordion",
+    label: "Accordion",
+    blocks: [
+      {
+        type: "accordion",
+        id: "order-faq",
+        items: [
+          {
+            title: "When will my order arrive?",
+            open: true,
+            children: [
+              { type: "text", content: "We dispatch orders within one business day." },
+              {
+                type: "list",
+                items: ["Standard delivery: 3–5 days", "Express delivery: 1–2 days"],
+              },
+            ],
+          },
+          {
+            title: "Can I return my order?",
+            children: [
+              {
+                type: "card",
+                title: "Returns policy",
+                children: [
+                  { type: "text", content: "Return unused items within 30 days of delivery." },
+                ],
+                actions: [{ label: "Start a return", actionId: "start-return" }],
+              },
+            ],
+          },
+          {
+            title: "How can I contact support?",
+            children: [
+              {
+                type: "form",
+                id: "order-help",
+                title: "Ask about your order",
+                submitLabel: "Request help",
+                fields: [
+                  { type: "text", name: "orderNumber", label: "Order number", required: true },
+                  { type: "textarea", name: "message", label: "Your question", required: true },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     type: "timeline",
     label: "Timeline",
     blocks: [

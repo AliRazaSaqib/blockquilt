@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseBlocks, prepareInput } from "../src/parse";
-import { kitchenSink, nestedCards } from "./fixtures";
+import { kitchenSink, nestedAccordions, nestedCards } from "./fixtures";
 
 describe("parseBlocks", () => {
   it("parses a valid document object", () => {
@@ -79,6 +79,46 @@ describe("parseBlocks", () => {
     const result = parseBlocks(JSON.parse('[{"type":"text","content":"a","__proto__":{"x":1}}]'));
     expect(result.success).toBe(true);
     expect(result.warnings[0]).toMatch(/dangerous key/);
+  });
+
+  it("parses nested accordions from JSON", () => {
+    const block = nestedAccordions(3);
+    expect(parseBlocks(JSON.stringify(block))).toMatchObject({
+      success: true,
+      data: { version: "1", blocks: [block] },
+    });
+  });
+
+  it("reports invalid accordion children with their full section path", () => {
+    const result = parseBlocks({
+      type: "accordion",
+      items: [{ title: "Shipping", children: [{ type: "text", content: 42 }] }],
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.error.issues[0]?.path).toBe("blocks[0].items[0].children[0].content");
+  });
+
+  it("enforces default and custom depth limits through accordions", () => {
+    expect(parseBlocks(nestedAccordions(5)).success).toBe(true);
+    expect(parseBlocks(nestedAccordions(6)).success).toBe(false);
+    expect(parseBlocks(nestedAccordions(3), { maxDepth: 2 }).success).toBe(false);
+    expect(parseBlocks(nestedAccordions(3), { maxDepth: 3 }).success).toBe(true);
+  });
+
+  it("counts children across open and closed accordion sections toward document limits", () => {
+    const block = {
+      type: "accordion",
+      items: [
+        { title: "Shipping", open: true, children: [{ type: "text", content: "One" }] },
+        { title: "Returns", children: [{ type: "text", content: "Two" }] },
+      ],
+    };
+    expect(parseBlocks(block, { maxBlocks: 3 }).success).toBe(true);
+    const result = parseBlocks(block, { maxBlocks: 2 });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.error.message).toMatch(/found 3/);
   });
 });
 
