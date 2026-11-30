@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a new block, prop or capability.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to build, and what's missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: For a new block, include a JSON example of what the model would emit.
+      render: json
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety and accessibility
+      description: Could a hostile model abuse this? How should it work with a keyboard and screen reader?
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to implement this (see CONTRIBUTING.md → "Adding a new block type")

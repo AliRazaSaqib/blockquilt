@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@import "blockquilt/theme.css";
+
+/* Class-based dark mode, toggled from the header. blockquilt's tokens follow
+   whatever `dark` variant the app defines. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Demo theming: blockquilt reads these CSS variables, so re-branding is just
+   overriding tokens. Here we keep the defaults but soften the radius. */
+:root {
+  --bq-radius: 0.875rem;
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+}

@@ -1,0 +1,13 @@
+packages:
+  - packages/*
+  - apps/*
+  - templates/*
+  - examples
+
+allowBuilds:
+  esbuild: true
+  protobufjs: false
+
+# Lets templates depend on the published semver range ("blockquilt": "^0.1.0")
+# while still resolving to the local package inside this monorepo.
+linkWorkspacePackages: true

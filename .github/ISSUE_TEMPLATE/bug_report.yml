@@ -1,0 +1,44 @@
+name: Bug report
+description: Something renders wrong, crashes, or behaves unexpectedly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Security issues:** please don't file them here; see SECURITY.md for private reporting.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: payload
+    attributes:
+      label: Payload
+      description: The blockquilt JSON (or a minimal version of it) that reproduces the problem.
+      render: json
+  - type: textarea
+    id: code
+    attributes:
+      label: Rendering code
+      description: How you render it (props passed to <BlockQuilt />, custom components, etc.).
+      render: tsx
+  - type: input
+    id: version
+    attributes:
+      label: blockquilt version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "React 19, Next.js 16, Tailwind 4, Chrome 140"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Schema / validation, Components, Accessibility, Streaming, Theming, Docs, Other]

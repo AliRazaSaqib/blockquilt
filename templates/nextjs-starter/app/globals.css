@@ -1,0 +1,13 @@
+@import "tailwindcss";
+/* Registers blockquilt's theme tokens and tells Tailwind to scan its components. */
+@import "blockquilt/theme.css";
+
+/* Brand it: every blockquilt color and radius is a CSS variable. */
+:root {
+  --bq-primary: #4f46e5;
+  --bq-primary-hover: #4338ca;
+}
+
+body {
+  @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+}

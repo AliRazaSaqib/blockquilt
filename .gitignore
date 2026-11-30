@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.turbo
+.DS_Store
+*.log
+*.tgz
+
+# Local env files (never commit API keys)
+.env
+.env.*
+!.env.example
+
+# The README and LICENSE are copied in at pack time from the repo root
+packages/blockquilt/README.md
+packages/blockquilt/LICENSE

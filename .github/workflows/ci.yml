@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm build:lib
+      - run: pnpm typecheck
+      - name: Test with coverage
+        run: pnpm test:coverage
+      - name: Coverage summary
+        if: always()
+        run: node scripts/coverage-summary.mjs packages/blockquilt/coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Bundle size report
+        run: pnpm size >> "$GITHUB_STEP_SUMMARY"
+      - name: Package checks (publint + attw)
+        run: pnpm check:package
+      - name: Build demo and starter
+        run: pnpm build
+
+  react-18:
+    name: Tests on React 18
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Swap in React 18
+        working-directory: packages/blockquilt
+        run: pnpm add -D react@18 react-dom@18 @types/react@18 @types/react-dom@18
+      - run: pnpm test
