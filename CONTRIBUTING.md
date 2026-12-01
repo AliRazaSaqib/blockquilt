@@ -58,7 +58,7 @@ Every PR that changes the published package needs a changeset:
 pnpm changeset
 ```
 
-Pick `blockquilt`, choose patch, minor or major (pre-1.0: breaking changes are minor), and describe the change for users. The release workflow turns changesets into a version PR and publishes to npm when it is merged.
+Pick `blockquilt`, choose patch, minor or major (pre-1.0: breaking changes are minor), and describe the change for users. The release workflow turns changesets into a version PR. Merging that PR **stages** the new version on npm (staged publishing): it is not public until a maintainer approves it with 2FA on npmjs.com or with `npm stage approve <stage-id>`.
 
 ## Adding a new block type
 

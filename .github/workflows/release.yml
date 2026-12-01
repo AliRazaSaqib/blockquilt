@@ -36,4 +36,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # No npm token: publishing uses npm Trusted Publishing (OIDC via id-token: write).
           # Configure it on npmjs.com: package Settings > Trusted Publisher > GitHub Actions, workflow release.yml.
+          # Staged publishing ("stagedPublishing" in .changeset/config.json): new versions are only staged
+          # here and go public after a maintainer approves them with 2FA on npmjs.com.
           NPM_CONFIG_PROVENANCE: "true"
