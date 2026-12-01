@@ -10,7 +10,7 @@ The model can shape the interface. It can never inject HTML or run code.
 
 [![npm](https://img.shields.io/npm/v/blockquilt?color=4f46e5)](https://www.npmjs.com/package/blockquilt)
 [![CI](https://github.com/AliRazaSaqib/blockquilt/actions/workflows/ci.yml/badge.svg)](https://github.com/AliRazaSaqib/blockquilt/actions/workflows/ci.yml)
-[![bundle size](https://img.shields.io/bundlephobia/minzip/blockquilt?label=min%2Bgzip)](https://bundlephobia.com/package/blockquilt)
+[![bundle size](https://deno.bundlejs.com/badge?q=blockquilt&config=%7B%22esbuild%22%3A%7B%22external%22%3A%5B%22react%22%2C%22react-dom%22%2C%22react%2Fjsx-runtime%22%2C%22zod%22%5D%7D%7D)](https://bundlejs.com/?q=blockquilt&config=%7B%22esbuild%22%3A%7B%22external%22%3A%5B%22react%22%2C%22react-dom%22%2C%22react%2Fjsx-runtime%22%2C%22zod%22%5D%7D%7D)
 [![license](https://img.shields.io/npm/l/blockquilt)](./LICENSE)
 
 [Live demo](https://blockquilt.vercel.app) · [Security playground](https://blockquilt.vercel.app/security) · [Docs](./docs) · [Starter template](./templates/nextjs-starter)
