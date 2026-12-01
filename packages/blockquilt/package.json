@@ -1,6 +1,6 @@
 {
   "name": "blockquilt",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The safe and accessible generative UI kit: render typed, validated UI from LLM JSON with React and Tailwind.",
   "keywords": [
     "react",
