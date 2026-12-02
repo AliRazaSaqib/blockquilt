@@ -5,17 +5,17 @@ LLMs produce JSON token by token. blockquilt renders it progressively: each bloc
 ## The hook
 
 ```tsx
-const stream = useBlockQuiltStream(source, { done });
+const stream = useBlockQuiltStream(source, { done, signal, maxInputLength });
 ```
 
 `source` can be:
 
-| Source                                 | Typical origin                                               |
-| -------------------------------------- | ------------------------------------------------------------ |
-| `ReadableStream<Uint8Array \| string>` | `fetch(...).body` from a route that streams text             |
-| `AsyncIterable<string \| Uint8Array>`  | An SDK's async iterator, or your own generator               |
-| `string` that grows over time          | A chat message's content (for example from AI SDK `useChat`) |
-| `null` / `undefined`                   | Idle                                                         |
+| Source                                 | Typical origin                                                                    |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `ReadableStream<Uint8Array \| string>` | `fetch(...).body` from a route that streams text                                  |
+| `AsyncIterable<string \| Uint8Array>`  | An SDK's async iterator, or your own generator                                    |
+| `string` that grows over time          | A chat message's text (for example the text parts of an AI SDK `useChat` message) |
+| `null` / `undefined`                   | Idle                                                                              |
 
 It returns:
 
@@ -28,7 +28,21 @@ It returns:
 | `error`       | Malformed JSON, a transport error, or a stream that ended before the JSON was complete. |
 | `text`        | Raw text received so far (handy for debugging).                                         |
 
-For string sources, completion defaults to "the root JSON value closed". If your transport knows better, pass `{ done: true }` when it finishes.
+Options:
+
+| Option           | Meaning                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `done`           | For string sources: whether the string is final. Defaults to "the root JSON value closed".                                              |
+| `signal`         | An `AbortSignal`. Aborting it cancels the stream (and the underlying `fetch`). Finished blocks stay; `isComplete` becomes `true`.       |
+| `maxInputLength` | Maximum characters accepted (default 512,000). Longer output stops the stream with an `INPUT_LIMIT` error; earlier blocks stay visible. |
+
+The hook also cancels the stream when the component unmounts, so an abandoned response does not keep downloading. Updates are batched to one per animation frame, so a fast stream does not re-render on every chunk.
+
+```tsx
+const controller = useMemo(() => new AbortController(), [response]);
+const stream = useBlockQuiltStream(response.body, { signal: controller.signal });
+// <button onClick={() => controller.abort()}>Stop</button>
+```
 
 ```tsx
 const stream = useBlockQuiltStream(response.body);
@@ -40,8 +54,9 @@ return (
 ## What the parser guarantees
 
 - **Only finished blocks render.** A table never appears with half its rows; a form never appears without its submit button.
-- **No flicker.** The set of finished blocks only grows, and finished blocks keep the same object identity across updates, so React doesn't re-render them on every token.
-- **Tolerant input.** Leading prose and Markdown code fences (`Sure! ```json {...`) are skipped. Trailing text after the JSON is ignored.
+- **No flicker.** Finished blocks keep the same object identity across updates, and `<BlockQuilt>` skips re-validating and re-rendering blocks that did not change, so only the newest block renders on each update.
+- **Mistakes don't erase work.** If the model emits invalid JSON partway through, blocks finished before the error stay visible and `error` explains what went wrong.
+- **Tolerant input.** Leading prose and Markdown code fences (`Sure! ```json {...`) are skipped, including prose with brackets such as `see [1]`. Trailing text after the JSON is ignored.
 - **Safe.** The parser is linear time, has a nesting limit (no stack overflow on hostile input), never throws, and never lets `__proto__` keys modify prototypes. Everything it produces still goes through the guard and schema validation before it renders.
 - **StrictMode-safe.** Each stream is read exactly once, even when React mounts effects twice in development.
 
