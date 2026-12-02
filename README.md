@@ -33,7 +33,7 @@ Most teams hand-roll this: a JSON format, a switch statement, some components, a
 
 - **Safe by default.** Strings are always text. No `dangerouslySetInnerHTML` anywhere (lint-enforced). Links are allow-listed (`https`, `http`, `mailto`). Unknown props such as `onClick`, `style` and `className` are stripped. Depth, size and string length are capped. Buttons and forms only emit events to _your_ code. See the [threat model](./SECURITY.md).
 - **Accessible by default.** Semantic HTML, labelled inputs, keyboard-first forms and tabs, visible focus rings, text alternatives and data tables for charts, and polite `aria-live` announcements while streaming. Every block is tested with axe, and every color pair is tested for WCAG AA contrast.
-- **Tiny.** Zero runtime dependencies besides React and Zod. **18.9 kB min+gzip** for everything (React and Zod excluded), reported in CI with a size budget.
+- **Tiny.** Zero runtime dependencies besides React and Zod. **About 21 kB min+gzip** for everything (React and Zod excluded), reported in CI with a size budget.
 - **Streaming-native.** A tolerant partial-JSON parser renders each block the moment it's complete, with skeletons for the rest.
 - **Tailwind v4-native.** One CSS import registers the theme tokens and the class sources. Theme it with CSS variables, and it follows _your_ `dark` variant.
 - **Provider-agnostic.** Works with Anthropic, OpenAI, the Vercel AI SDK, or anything that produces text.
@@ -289,6 +289,27 @@ export async function POST(req: Request) {
   }).toTextStreamResponse();
 }
 ```
+
+### Close the loop
+
+Two helpers make the generated UI part of the conversation:
+
+```ts
+import { formatIssuesForModel, parseBlocks, toModelMessage } from "blockquilt";
+
+// 1. A click or submit becomes the user's next message.
+<BlockQuilt blocks={blocks} onAction={(action) => send(toModelMessage(action))} />;
+// → 'The user clicked "Choose Pro" (action "choose-plan") with data {"plan":"pro"}.'
+
+// 2. Invalid output becomes a short correction request (one retry is usually enough).
+const result = parseBlocks(modelOutput);
+if (!result.success) send(formatIssuesForModel(result.error));
+// → "Your previous answer could not be fully rendered. Problems:
+//    - blocks[0].data: …
+//    Reply with the complete corrected JSON document only (…)"
+```
+
+Your app still decides which actions go back to the model; `toModelMessage` only writes the message. Both helpers are also exported from `blockquilt/schema` for server code.
 
 ## How it compares
 

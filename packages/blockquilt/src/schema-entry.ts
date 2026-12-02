@@ -21,6 +21,12 @@ export { guardInput, DANGEROUS_KEYS, type GuardOptions, type GuardResult } from 
 export { getJsonSchema, type JsonSchemaOptions } from "./prompt/json-schema";
 export { blockquiltSystemPrompt } from "./prompt/system-prompt";
 export {
+  toModelMessage,
+  formatIssuesForModel,
+  type ToModelMessageOptions,
+  type FormatIssuesOptions,
+} from "./prompt/model-loop";
+export {
   parsePartialJson,
   findJsonStart,
   type PartialJsonResult,

@@ -86,6 +86,7 @@ describe("BlockButton", () => {
       source: "button",
       payload: { sku: "x" },
       blockId: "b1",
+      label: "Buy",
     });
     await expectAccessible(container);
   });

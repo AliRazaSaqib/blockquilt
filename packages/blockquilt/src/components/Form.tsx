@@ -77,6 +77,7 @@ export function BlockForm({ block, className, emitAction }: BlockComponentProps<
       source: "form",
       formId: block.id,
       payload: result.values,
+      label: block.title,
     });
   };
 
