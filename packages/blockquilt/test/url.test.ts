@@ -44,3 +44,17 @@ describe("isSafeUrl", () => {
     expect(sanitizeUrl("javascript:alert(1)")).toBeUndefined();
   });
 });
+
+describe("isSafeUrl strict forms", () => {
+  it.each(["https:evil.com", "https:/evil.com", "https:\\\\evil.com", "HTTPS:evil.com", "mailto:"])(
+    "rejects %s",
+    (url) => {
+      expect(isSafeUrl(url)).toBe(false);
+      expect(sanitizeUrl(url)).toBeUndefined();
+    },
+  );
+
+  it("still accepts upper-case schemes written in full", () => {
+    expect(isSafeUrl("HTTPS://example.com")).toBe(true);
+  });
+});

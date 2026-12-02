@@ -188,7 +188,11 @@ export const FormBlockSchema = z
 
 export const ChartPointSchema = z.object({
   label: label(80),
-  value: z.number(),
+  // Bounded so axis math never overflows to Infinity (which would draw nothing).
+  value: z
+    .number()
+    .min(-Number.MAX_SAFE_INTEGER, { error: "Value is too small to chart." })
+    .max(Number.MAX_SAFE_INTEGER, { error: "Value is too large to chart." }),
 });
 
 export const ChartSeriesSchema = z.object({

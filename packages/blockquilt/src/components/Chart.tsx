@@ -224,20 +224,27 @@ function Pie({ series }: { series: ChartSeries }) {
   const cx = WIDTH / 2;
   const cy = HEIGHT / 2;
   const r = HEIGHT / 2 - 12;
-  const slices = pieSlices(series.data).filter((slice) => slice.percent > 0);
+  // Colors follow each value's position in the data, like the legend, even
+  // when zero-value slices are left out of the drawing.
+  const slices = pieSlices(series.data)
+    .map((slice, index) => ({ ...slice, index }))
+    .filter((slice) => slice.percent > 0);
 
+  if (slices.length === 0) {
+    return <circle cx={cx} cy={cy} r={r} className="fill-none stroke-bq-border" strokeWidth={2} />;
+  }
   if (slices.length === 1) {
-    return <circle cx={cx} cy={cy} r={r} style={{ fill: color(0) }} />;
+    return <circle cx={cx} cy={cy} r={r} style={{ fill: color(slices[0]?.index ?? 0) }} />;
   }
   return (
     <g>
-      {slices.map((slice, index) => (
+      {slices.map((slice) => (
         <path
-          key={slice.label}
+          key={slice.index}
           d={arcPath(cx, cy, r, slice.startAngle, slice.endAngle)}
           className="stroke-bq-surface"
           strokeWidth={2}
-          style={{ fill: color(index) }}
+          style={{ fill: color(slice.index) }}
         />
       ))}
     </g>

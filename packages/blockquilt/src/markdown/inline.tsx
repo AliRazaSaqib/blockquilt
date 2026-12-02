@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { isSafeUrl } from "../security/url";
+import { sanitizeUrl } from "../security/url";
 import { cx, focusRing } from "../components/styles";
 
 /**
@@ -12,7 +12,7 @@ import { cx, focusRing } from "../components/styles";
  * so the pattern runs in linear time (no ReDoS).
  */
 const INLINE_PATTERN =
-  /\*\*([^*\n]{1,500})\*\*|`([^`\n]{1,500})`|\[([^\]\n]{1,300})\]\(([^)\s]{1,2048})\)|\*([^*\n]{1,500})\*/g;
+  /\*\*([^*\n]{1,500})\*\*|`([^`\n]{1,500})`|\[([^\]\n]{1,300})\]\(((?:[^()\s]|\([^()\s]{0,200}\)){1,2048})\)|\*([^*\s](?:[^*\n]{0,498}[^*\s])?)\*/g;
 
 export type InlineToken =
   | { kind: "text"; value: string }
@@ -36,7 +36,7 @@ export function tokenizeInline(input: string): InlineToken[] {
       tokens.push({
         kind: "link",
         value: linkText,
-        href: isSafeUrl(linkUrl) ? linkUrl : undefined,
+        href: sanitizeUrl(linkUrl),
       });
     } else if (italic !== undefined) tokens.push({ kind: "italic", value: italic });
     last = match.index + match[0].length;

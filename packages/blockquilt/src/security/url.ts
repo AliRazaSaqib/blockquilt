@@ -16,24 +16,33 @@ const WHITESPACE_OR_CONTROL = /[\s\u0000-\u001F\u007F]/;
  *   phishing trick that makes the visible host misleading
  */
 export function isSafeUrl(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  if (value.length === 0 || value.length > LIMITS.maxUrlLength) return false;
-  if (WHITESPACE_OR_CONTROL.test(value)) return false;
+  return sanitizeUrl(value) !== undefined;
+}
+
+/**
+ * Returns the URL if it is safe, otherwise `undefined`.
+ *
+ * Also rejects sloppy forms that browsers would silently "fix", such as
+ * `https:evil.com`, `https:/evil.com` or `https:\\evil.com`, and an empty
+ * `mailto:`, so what is rendered is exactly what was checked.
+ */
+export function sanitizeUrl(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  if (value.length === 0 || value.length > LIMITS.maxUrlLength) return undefined;
+  if (WHITESPACE_OR_CONTROL.test(value)) return undefined;
 
   let url: URL;
   try {
     url = new URL(value);
   } catch {
-    return false;
+    return undefined;
   }
 
-  if (!ALLOWED_URL_PROTOCOLS.has(url.protocol)) return false;
-  if (url.username !== "" || url.password !== "") return false;
-  if (url.protocol !== "mailto:" && url.hostname === "") return false;
-  return true;
-}
-
-/** Returns the URL if it is safe, otherwise `undefined`. */
-export function sanitizeUrl(value: unknown): string | undefined {
-  return isSafeUrl(value) ? value : undefined;
+  if (!ALLOWED_URL_PROTOCOLS.has(url.protocol)) return undefined;
+  if (url.username !== "" || url.password !== "") return undefined;
+  if (url.protocol === "mailto:") return url.pathname === "" ? undefined : value;
+  if (url.hostname === "") return undefined;
+  // Require the explicit "scheme://" form for http(s).
+  if (!value.toLowerCase().startsWith(`${url.protocol}//`)) return undefined;
+  return value;
 }
