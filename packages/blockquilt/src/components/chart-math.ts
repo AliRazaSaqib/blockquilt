@@ -40,10 +40,25 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
-/** Turns `data` or `series` into a uniform list of series. */
+/**
+ * Turns `data` or `series` into a uniform list of series. Repeated labels in
+ * a series get a numeric suffix ("Other", "Other (2)") so no value is hidden
+ * and every label stays unique.
+ */
 export function normalizeSeries(block: ChartBlock): ChartSeries[] {
-  if (block.series) return block.series;
-  return [{ name: block.title, data: block.data ?? [] }];
+  const series = block.series ?? [{ name: block.title, data: block.data ?? [] }];
+  return series.map((s) => {
+    const counts = new Map<string, number>();
+    let renamed = false;
+    const data = s.data.map((point) => {
+      const n = (counts.get(point.label) ?? 0) + 1;
+      counts.set(point.label, n);
+      if (n === 1) return point;
+      renamed = true;
+      return { ...point, label: `${point.label} (${n})` };
+    });
+    return renamed ? { ...s, data } : s;
+  });
 }
 
 /** All labels across series, in first-seen order. */
@@ -91,7 +106,8 @@ export function describeChart(block: ChartBlock, series: readonly ChartSeries[])
   const { max, min } = extremes(first.data);
   if (block.kind === "pie") {
     const total = first.data.reduce((sum, p) => sum + p.value, 0);
-    const pct = total > 0 ? Math.round((max.value / total) * 100) : 0;
+    if (total <= 0) return `${kind} with ${first.data.length} segments, all zero.`;
+    const pct = Math.round((max.value / total) * 100);
     return `${kind} with ${first.data.length} segments. Largest: ${max.label} at ${formatNumber(max.value)}${unit} (${pct}%).`;
   }
   return `${kind} with ${first.data.length} values. Highest: ${max.label} at ${formatNumber(max.value)}${unit}. Lowest: ${min.label} at ${formatNumber(min.value)}${unit}.`;

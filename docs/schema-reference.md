@@ -172,10 +172,10 @@ A lightweight SVG bar, line or pie chart with a text alternative and data table.
 
 #### `data[]`
 
-| Prop    | Type   | Required | Limits       | Description |
-| ------- | ------ | -------- | ------------ | ----------- |
-| `label` | string | yes      | max 80 chars |             |
-| `value` | number | yes      |              |             |
+| Prop    | Type   | Required | Limits                                  | Description |
+| ------- | ------ | -------- | --------------------------------------- | ----------- |
+| `label` | string | yes      | max 80 chars                            |             |
+| `value` | number | yes      | ≥ -9007199254740991, ≤ 9007199254740991 |             |
 
 #### `series[]`
 
@@ -186,10 +186,10 @@ A lightweight SVG bar, line or pie chart with a text alternative and data table.
 
 #### `series[].data[]`
 
-| Prop    | Type   | Required | Limits       | Description |
-| ------- | ------ | -------- | ------------ | ----------- |
-| `label` | string | yes      | max 80 chars |             |
-| `value` | number | yes      |              |             |
+| Prop    | Type   | Required | Limits                                  | Description |
+| ------- | ------ | -------- | --------------------------------------- | ----------- |
+| `label` | string | yes      | max 80 chars                            |             |
+| `value` | number | yes      | ≥ -9007199254740991, ≤ 9007199254740991 |             |
 
 ## `alert`
 
