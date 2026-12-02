@@ -37,10 +37,10 @@ export function Gallery() {
                 type="button"
                 aria-pressed={index === selected}
                 onClick={() => choose(index)}
-                className={`rounded-full border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
+                className={`rounded-full border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 ${
                   index === selected
-                    ? "border-indigo-600 bg-indigo-600 text-white dark:border-indigo-400 dark:bg-indigo-400 dark:text-indigo-950"
-                    : "border-zinc-300 bg-white hover:border-indigo-400 dark:border-zinc-700 dark:bg-zinc-900"
+                    ? "border-violet-600 bg-violet-600 text-white dark:border-violet-400 dark:bg-violet-400 dark:text-violet-950"
+                    : "border-zinc-300 bg-white hover:border-violet-400 dark:border-zinc-700 dark:bg-zinc-900"
                 }`}
               >
                 {item.label}
@@ -59,7 +59,7 @@ export function Gallery() {
             <button
               type="button"
               onClick={() => setText(toJson(selected))}
-              className="rounded-md px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-800"
+              className="rounded-md px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-violet-500 dark:text-zinc-400 dark:hover:bg-zinc-800"
             >
               Reset
             </button>
@@ -73,7 +73,7 @@ export function Gallery() {
             onChange={(event) => setText(event.target.value)}
             spellCheck={false}
             aria-describedby="validation-status"
-            className="min-h-[28rem] w-full resize-y rounded-xl border border-zinc-300 bg-white p-4 font-mono text-xs leading-5 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+            className="min-h-[28rem] w-full resize-y rounded-xl border border-zinc-300 bg-white p-4 font-mono text-xs leading-5 focus-visible:outline-2 focus-visible:outline-violet-500 dark:border-zinc-700 dark:bg-zinc-900"
           />
           <div id="validation-status" role="status" aria-live="polite" className="text-sm">
             {result.success ? (

@@ -131,7 +131,7 @@ export function Chat() {
         {messages.length === 0 ? (
           <section className="flex flex-1 flex-col items-center justify-center gap-6 py-12 text-center">
             <div className="space-y-3">
-              <p className="text-sm font-medium text-indigo-700 dark:text-indigo-300">
+              <p className="text-sm font-medium text-violet-700 dark:text-violet-300">
                 Generative UI, without the risk
               </p>
               <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
@@ -148,7 +148,7 @@ export function Chat() {
                   <button
                     type="button"
                     onClick={() => void send(prompt)}
-                    className="rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm hover:border-indigo-400 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-indigo-500 dark:hover:bg-indigo-950"
+                    className="rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm hover:border-violet-400 hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-violet-500 dark:hover:bg-violet-950"
                   >
                     {prompt}
                   </button>
@@ -161,7 +161,7 @@ export function Chat() {
             {messages.map((message) => (
               <li key={message.id} className={message.role === "user" ? "flex justify-end" : ""}>
                 {message.role === "user" ? (
-                  <p className="max-w-[85%] rounded-2xl bg-indigo-600 px-4 py-2.5 text-white dark:bg-indigo-500 dark:text-indigo-950">
+                  <p className="max-w-[85%] rounded-2xl bg-violet-600 px-4 py-2.5 text-white dark:bg-violet-500 dark:text-violet-950">
                     <span className="sr-only">You: </span>
                     {message.text}
                   </p>
@@ -194,12 +194,12 @@ export function Chat() {
             placeholder="Ask for a chart, a form, a comparison…"
             autoComplete="off"
             maxLength={2000}
-            className="min-w-[10rem] flex-1 rounded-xl bg-transparent px-3 py-2 text-base outline-none placeholder:text-zinc-500 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:placeholder:text-zinc-400"
+            className="min-w-[10rem] flex-1 rounded-xl bg-transparent px-3 py-2 text-base outline-none placeholder:text-zinc-500 focus-visible:outline-2 focus-visible:outline-violet-500 dark:placeholder:text-zinc-400"
           />
           <button
             type="submit"
             disabled={pending || input.trim() === ""}
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-50 dark:bg-indigo-500 dark:text-indigo-950 dark:hover:bg-indigo-400"
+            className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 disabled:opacity-50 dark:bg-violet-500 dark:text-violet-950 dark:hover:bg-violet-400"
           >
             Send
           </button>
