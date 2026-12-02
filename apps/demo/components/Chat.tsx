@@ -33,6 +33,8 @@ export function Chat() {
   const [actions, setActions] = useState<LoggedAction[]>([]);
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [model, setModel] = useState("");
+  // Free AI requests left for this visitor (real models only), from the server.
+  const [quota, setQuota] = useState<{ remaining: number; limit: number } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
 
@@ -99,9 +101,18 @@ export function Chat() {
         body: JSON.stringify({ prompt: text, model: model || undefined }),
       });
       if (!response.ok || !response.body) {
-        const detail = (await response.json().catch(() => null)) as { error?: string } | null;
+        const detail = (await response.json().catch(() => null)) as {
+          error?: string;
+          quota?: { remaining: number; limit: number };
+        } | null;
+        if (detail?.quota) setQuota({ remaining: 0, limit: detail.quota.limit });
         update({ error: detail?.error ?? `Request failed (${response.status}).` });
       } else {
+        const remaining = response.headers.get("x-demo-quota-remaining");
+        const limit = response.headers.get("x-demo-quota-limit");
+        if (remaining !== null && limit !== null) {
+          setQuota({ remaining: Number(remaining), limit: Number(limit) });
+        }
         update({
           body: response.body,
           model: response.headers.get("x-blockquilt-model") ?? undefined,
@@ -203,6 +214,13 @@ export function Chat() {
           >
             Send
           </button>
+          {quota && model !== "mock" && (
+            <p role="status" className="w-full px-2 pb-1 text-xs text-zinc-500 dark:text-zinc-400">
+              {quota.remaining > 0
+                ? `${quota.remaining} of ${quota.limit} free AI requests left today. The Mock model is unlimited.`
+                : "Free AI requests used up for today. The Mock model is still unlimited."}
+            </p>
+          )}
         </form>
       </div>
 

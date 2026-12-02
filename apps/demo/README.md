@@ -34,4 +34,21 @@ The browser only sends an allowlisted model **id**; the server maps it to a prov
 
 ## Deploying to Vercel
 
-Import the repository and set **Root Directory** to `apps/demo`. `vercel.json` builds the library first. If you enable a real provider on a public deployment, add authentication or rate limiting to `/api/chat`.
+Import the repository and set **Root Directory** to `apps/demo`. `vercel.json` builds the library first.
+
+### Free quota for real models
+
+Real models run on your API keys, so each visitor gets a small free quota: **2 requests per 24 hours** by default. After that, `/api/chat` answers `429` with a message saying when to try again, and the chat shows how many requests are left. **Mock** is always unlimited. A request whose model call fails doesn't count.
+
+There are no accounts, so visitors are identified by their IP address, stored only as a SHA-256 hash. Clearing cookies doesn't reset the count. People behind one shared IP (an office, a mobile carrier) share a quota, and a VPN gets a new one.
+
+| Variable                                                                         | Meaning                                         |
+| -------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `DEMO_FREE_REQUESTS`                                                             | Requests per visitor per window (default `2`)   |
+| `DEMO_WINDOW_HOURS`                                                              | Window length in hours (default `24`)           |
+| `DEMO_RATE_LIMIT=off`                                                            | Turns the quota off (for local development)     |
+| `KV_REST_API_URL` + `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` + `_TOKEN`) | Shared Redis store for the counts (recommended) |
+
+**On Vercel, connect a Redis store.** Without one, counts live in each server instance's memory, so they reset on cold starts and aren't shared between instances. In the Vercel dashboard, open **Storage → Create → Upstash for Redis** (free tier), connect it to this project, and redeploy; the `KV_REST_API_*` variables are added for you.
+
+**Also set a monthly spending limit** in your AI provider's console (for Anthropic: Console → Settings → Limits). It is the final safety net if the quota is ever bypassed.
