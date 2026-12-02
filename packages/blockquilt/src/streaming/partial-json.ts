@@ -35,7 +35,14 @@ export interface PartialJsonOptions {
 const INCOMPLETE = Symbol("incomplete");
 type Parsed = unknown | typeof INCOMPLETE;
 
-class SyntaxErrorAt extends Error {}
+class SyntaxErrorAt extends Error {
+  constructor(
+    message: string,
+    readonly position: number,
+  ) {
+    super(`${message} at position ${position}`);
+  }
+}
 
 const NUMBER_PREFIX = /-?\d*(?:\.\d*)?(?:[eE][+-]?\d*)?/y;
 const JSON_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
@@ -86,7 +93,7 @@ class Parser {
   }
 
   private fail(message: string): never {
-    throw new SyntaxErrorAt(`${message} at position ${this.i}`);
+    throw new SyntaxErrorAt(message, this.i);
   }
 
   private parseValue(depth: number): Parsed {
@@ -137,13 +144,17 @@ class Parser {
       if (this.atEnd) return obj;
       const value = this.parseValue(depth + 1);
       if (value === INCOMPLETE) return obj;
-      // defineProperty never invokes the __proto__ setter.
-      Object.defineProperty(obj, key.value, {
-        value,
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
+      // An own "__proto__" key would change the prototype of any object it is
+      // later copied into with Object.assign or spread, so it is dropped.
+      // defineProperty never invokes the __proto__ setter for other keys.
+      if (key.value !== "__proto__") {
+        Object.defineProperty(obj, key.value, {
+          value,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      }
       this.skipWhitespace();
       if (this.atEnd) return obj;
       const next = this.s[this.i];
@@ -237,8 +248,10 @@ class Parser {
     const match = NUMBER_PREFIX.exec(this.s);
     const raw = match?.[0] ?? "";
     this.i += raw.length;
+    // Like JSON.parse, out-of-range numbers such as 1e400 become ±Infinity;
+    // the input guard later removes them with a warning.
     const value = Number(raw);
-    const valid = JSON_NUMBER.test(raw) && Number.isFinite(value);
+    const valid = JSON_NUMBER.test(raw);
     if (this.atEnd) {
       // Could still grow ("12" -> "123"); usable but not final.
       this.primitiveDone = false;
@@ -276,11 +289,16 @@ export function parsePartialJson(
     const { value, complete } = parser.parseRoot();
     return { value, complete, isComplete };
   } catch (cause) {
+    const error = cause instanceof Error ? cause.message : "Invalid JSON";
+    // Keep everything parsed before the syntax error, so values that were
+    // already closed (e.g. finished blocks) survive a later mistake.
+    const position = cause instanceof SyntaxErrorAt ? cause.position : 0;
+    const prefix = position > 0 ? parsePartialJson(text.slice(0, position), options) : undefined;
     return {
-      value: undefined,
+      value: prefix?.value,
       complete: false,
-      isComplete,
-      error: cause instanceof Error ? cause.message : "Invalid JSON",
+      isComplete: prefix?.isComplete ?? isComplete,
+      error,
     };
   }
 }
@@ -288,11 +306,22 @@ export function parsePartialJson(
 /**
  * Finds where the JSON starts in model output, skipping prose and Markdown
  * code fences such as "Sure! ```json\n{...". Returns -1 if no JSON yet.
+ *
+ * Brackets in prose ("see [1]", "{curly}") are skipped: a candidate only
+ * counts when it is followed by what a JSON object or array of blocks
+ * starts with (`{"`, `{}`, `[{`, `["`, `[]`), or by nothing yet while streaming.
+ * Pass `from` to look for the next candidate after a failed one.
  */
-export function findJsonStart(text: string): number {
-  const brace = text.indexOf("{");
-  const bracket = text.indexOf("[");
-  if (brace === -1) return bracket;
-  if (bracket === -1) return brace;
-  return Math.min(brace, bracket);
+export function findJsonStart(text: string, from = 0): number {
+  for (let i = from; i < text.length; i += 1) {
+    const c = text[i];
+    if (c !== "{" && c !== "[") continue;
+    let j = i + 1;
+    while (j < text.length && /\s/.test(text[j] as string)) j += 1;
+    if (j === text.length) return i;
+    const next = text[j];
+    if (c === "{" ? next === '"' || next === "}" : next === "{" || next === "]" || next === '"')
+      return i;
+  }
+  return -1;
 }

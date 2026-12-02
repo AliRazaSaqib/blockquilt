@@ -12,7 +12,7 @@ const dist = resolve(here, "../dist");
 
 /** Budgets in bytes (min + gzip). Keep these honest; raise them deliberately. */
 const entries = [
-  { name: "blockquilt (everything)", file: "index.js", budget: 20 * 1024 },
+  { name: "blockquilt (everything)", file: "index.js", budget: 21 * 1024 },
   { name: "blockquilt/schema (server)", file: "schema.js", budget: 9 * 1024 },
 ];
 

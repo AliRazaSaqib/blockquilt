@@ -121,9 +121,12 @@ describe("parsePartialJson", () => {
 
   it("findJsonStart skips prose and code fences", () => {
     expect(findJsonStart("Sure! ```json\n{")).toBe(14);
-    expect(findJsonStart("[1]")).toBe(0);
     expect(findJsonStart("no json")).toBe(-1);
-    expect(findJsonStart("a [ then {")).toBe(2);
+    // Prose brackets are skipped; a bracket at the very end may still be JSON.
+    expect(findJsonStart("[1]")).toBe(-1);
+    expect(findJsonStart("a [ then {")).toBe(9);
+    expect(findJsonStart('Use {curly} braces: {"blocks":[]}')).toBe(20);
+    expect(findJsonStart('x [1] y [{"type"', 2)).toBe(8);
   });
 });
 
@@ -343,5 +346,127 @@ describe("useBlockQuiltStream", () => {
     expect(container.querySelector("[data-blockquilt-skeleton]")).toBeNull();
     expect(announcer()).toHaveTextContent("Response ready.");
     expect(container.querySelectorAll("[data-blockquilt-block]").length).toBeGreaterThan(10);
+  });
+});
+
+describe("streaming robustness", () => {
+  const doc =
+    '{"version":"1","blocks":[{"type":"text","content":"a"},{"type":"text","content":"b"}]}';
+
+  it("ignores prose brackets before the real JSON", () => {
+    const snapshot = parseStreamingBlocks(`Here are results [1]:\n\`\`\`json\n${doc}\n\`\`\``);
+    expect(snapshot.blocks).toEqual([
+      { type: "text", content: "a" },
+      { type: "text", content: "b" },
+    ]);
+    expect(snapshot.complete).toBe(true);
+  });
+
+  it("keeps finished blocks when a later part is malformed", () => {
+    const snapshot = parseStreamingBlocks(
+      '{"blocks":[{"type":"text","content":"a"},{"type":"text","content":"b"},{"type":"x" oops',
+    );
+    expect(snapshot.error).toMatch(/Expected/);
+    expect(snapshot.blocks).toEqual([
+      { type: "text", content: "a" },
+      { type: "text", content: "b" },
+    ]);
+    expect(snapshot.pending).toBeNull();
+  });
+
+  it("treats out-of-range numbers like JSON.parse instead of failing", () => {
+    const snapshot = parseStreamingBlocks(
+      '{"blocks":[{"type":"text","content":"a"},{"type":"stats","items":[{"label":"x","value":1e400}]}]}',
+    );
+    expect(snapshot.error).toBeUndefined();
+    expect(snapshot.blocks).toHaveLength(2);
+    expect((snapshot.blocks[1] as { items: Array<{ value: number }> }).items[0]?.value).toBe(
+      Infinity,
+    );
+  });
+
+  it("drops own __proto__ keys from partial JSON", () => {
+    const { value } = parsePartialJson('{"a":1,"__proto__":{"polluted":true}}');
+    expect(Object.keys(value as object)).toEqual(["a"]);
+    const target = Object.assign({}, value);
+    expect((target as { polluted?: boolean }).polluted).toBeUndefined();
+  });
+
+  it("marks a broken string source as complete", () => {
+    const { result } = renderHook(() => useBlockQuiltStream('{"blocks": [}'));
+    expect(result.current).toMatchObject({ isComplete: true, isStreaming: false });
+    expect(result.current.error?.code).toBe("INVALID_JSON");
+  });
+
+  it("caps string sources at maxInputLength and keeps earlier blocks", () => {
+    const text = `${doc.slice(0, -2)},{"type":"text","content":"${"x".repeat(200)}"}]}`;
+    const { result } = renderHook(() => useBlockQuiltStream(text, { maxInputLength: 120 }));
+    expect(result.current.error?.code).toBe("INPUT_LIMIT");
+    expect(result.current.isComplete).toBe(true);
+    expect(result.current.blocks).toHaveLength(2);
+  });
+
+  it("stops and cancels a stream that exceeds maxInputLength", async () => {
+    let cancelled = false;
+    const source = new ReadableStream<string>({
+      pull(controller) {
+        controller.enqueue("x".repeat(100));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const { result } = renderHook(() => useBlockQuiltStream(source, { maxInputLength: 1000 }));
+    await waitFor(() => expect(result.current.isComplete).toBe(true));
+    expect(result.current.error?.code).toBe("INPUT_LIMIT");
+    expect(cancelled).toBe(true);
+  });
+
+  it("cancels the stream when aborted, keeping finished blocks", async () => {
+    let cancelled = false;
+    let sent = false;
+    const source = new ReadableStream<string>({
+      pull(controller) {
+        if (!sent) controller.enqueue('{"blocks":[{"type":"text","content":"a"},');
+        sent = true;
+        return new Promise(() => {}); // the model keeps "thinking"
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const controller = new AbortController();
+    const { result } = renderHook(() => useBlockQuiltStream(source, { signal: controller.signal }));
+    await waitFor(() => expect(result.current.blocks).toHaveLength(1));
+    act(() => controller.abort());
+    await waitFor(() => expect(result.current.isComplete).toBe(true));
+    expect(result.current.isStreaming).toBe(false);
+    expect(result.current.error).toBeNull();
+    expect(cancelled).toBe(true);
+  });
+
+  it("cancels the stream when the component unmounts", async () => {
+    let cancelled = false;
+    const source = new ReadableStream<string>({
+      pull: () => new Promise(() => {}),
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const { unmount } = renderHook(() => useBlockQuiltStream(source));
+    unmount();
+    await waitFor(() => expect(cancelled).toBe(true));
+  });
+
+  it("never shows the previous stream's text after the source changes", async () => {
+    const first = streamOf([doc]);
+    const { result, rerender } = renderHook(({ s }) => useBlockQuiltStream(s), {
+      initialProps: { s: first as BlockQuiltStreamSource },
+    });
+    await waitFor(() => expect(result.current.blocks).toHaveLength(2));
+    const second = new ReadableStream<string>({ pull: () => new Promise(() => {}) });
+    rerender({ s: second });
+    expect(result.current.text).toBe("");
+    expect(result.current.blocks).toEqual([]);
   });
 });

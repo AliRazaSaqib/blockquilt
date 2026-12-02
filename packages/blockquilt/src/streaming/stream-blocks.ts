@@ -20,11 +20,18 @@ export interface StreamingBlocksSnapshot {
  * Pure and framework-free, so it also works on the server or outside React.
  */
 export function parseStreamingBlocks(text: string): StreamingBlocksSnapshot {
-  const start = findJsonStart(text);
+  let start = findJsonStart(text);
   if (start === -1) return { blocks: [], pending: null, complete: false };
 
-  const parsed = parsePartialJson(text.slice(start));
-  if (parsed.error) return { blocks: [], pending: null, complete: false, error: parsed.error };
+  let parsed = parsePartialJson(text.slice(start));
+  // Prose can still look like JSON ({"quote"}); if the first candidate is not
+  // valid JSON and yielded nothing, try a few later starting points.
+  for (let attempt = 0; parsed.error && parsed.value === undefined && attempt < 3; attempt += 1) {
+    const next = findJsonStart(text, start + 1);
+    if (next === -1) break;
+    start = next;
+    parsed = parsePartialJson(text.slice(start));
+  }
 
   const root = parsed.value;
   let list: unknown[] | undefined;
@@ -35,8 +42,9 @@ export function parseStreamingBlocks(text: string): StreamingBlocksSnapshot {
     else if (typeof record.type === "string") list = [record]; // a single block
   }
 
+  const { complete, error } = parsed;
   if (!list) {
-    return { blocks: [], pending: parsed.complete ? null : {}, complete: parsed.complete };
+    return { blocks: [], pending: complete || error ? null : {}, complete, error };
   }
 
   const blocks: unknown[] = [];
@@ -58,5 +66,6 @@ export function parseStreamingBlocks(text: string): StreamingBlocksSnapshot {
     blocks.push(item);
   }
 
-  return { blocks, pending: parsed.complete ? null : pending, complete: parsed.complete };
+  // After a syntax error, blocks finished before it are kept; nothing is pending.
+  return { blocks, pending: complete || error ? null : pending, complete, error };
 }

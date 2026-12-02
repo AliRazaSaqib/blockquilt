@@ -14,7 +14,7 @@ Input passes through four layers before anything reaches the DOM:
 model text ──► 1. size cap ──► 2. JSON.parse ──► 3. structural guard ──► 4. per-block Zod schema ──► React text nodes
 ```
 
-1. **Size cap.** String input over 512 KB is rejected before parsing.
+1. **Size cap.** String input over 512 KB is rejected before parsing. Streams are capped at the same size: `useBlockQuiltStream` stops and cancels a longer stream (`maxInputLength`).
 2. **Parsing.** `JSON.parse` for complete input. The streaming parser is linear time, depth-limited and never throws.
 3. **Structural guard** (`guardInput`). An iterative deep copy that:
    - drops `__proto__`, `constructor` and `prototype` keys, and defines properties with `Object.defineProperty` so even a missed key can't trigger the prototype setter
