@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { BlockQuiltAction } from "blockquilt";
 import { ActionLog, type LoggedAction } from "./ActionLog";
 import { AssistantMessage } from "./AssistantMessage";
+import { Landing } from "./Landing";
 import { ModelPicker, type ModelInfo } from "./ModelPicker";
 
 const MODEL_STORAGE_KEY = "bq-model";
@@ -19,12 +20,6 @@ type Message =
       error?: string;
     };
 
-const examplePrompts = [
-  "Show quarterly sales as a chart and table",
-  "Create a signup form",
-  "Compare 3 pricing plans",
-];
-
 export function Chat() {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -34,7 +29,11 @@ export function Chat() {
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [model, setModel] = useState("");
   // Free AI requests left for this visitor (real models only), from the server.
-  const [quota, setQuota] = useState<{ remaining: number; limit: number } | null>(null);
+  const [quota, setQuota] = useState<{
+    remaining: number;
+    limit: number;
+    contact?: string;
+  } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
 
@@ -72,7 +71,9 @@ export function Chat() {
     }
   }
 
+  // Follow new messages, but leave the landing page at the top on first load.
   useEffect(() => {
+    if (messages.length === 0) return;
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length]);
 
@@ -103,9 +104,11 @@ export function Chat() {
       if (!response.ok || !response.body) {
         const detail = (await response.json().catch(() => null)) as {
           error?: string;
-          quota?: { remaining: number; limit: number };
+          quota?: { remaining: number; limit: number; contact?: string };
         } | null;
-        if (detail?.quota) setQuota({ remaining: 0, limit: detail.quota.limit });
+        if (detail?.quota) {
+          setQuota({ remaining: 0, limit: detail.quota.limit, contact: detail.quota.contact });
+        }
         update({ error: detail?.error ?? `Request failed (${response.status}).` });
       } else {
         const remaining = response.headers.get("x-demo-quota-remaining");
@@ -136,37 +139,15 @@ export function Chat() {
     void send(input);
   }
 
+  const started = messages.length > 0;
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div
+      className={started ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]" : "mx-auto max-w-5xl"}
+    >
       <div className="flex min-h-[calc(100dvh-10rem)] flex-col">
-        {messages.length === 0 ? (
-          <section className="flex flex-1 flex-col items-center justify-center gap-6 py-12 text-center">
-            <div className="space-y-3">
-              <p className="text-sm font-medium text-violet-700 dark:text-violet-300">
-                Generative UI, without the risk
-              </p>
-              <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
-                The safe and accessible generative UI kit
-              </h1>
-              <p className="mx-auto max-w-xl text-pretty text-zinc-600 dark:text-zinc-400">
-                Ask for something visual. The model streams JSON, and blockquilt validates every
-                block and renders accessible React components. No HTML, no scripts, no surprises.
-              </p>
-            </div>
-            <ul className="flex flex-wrap justify-center gap-2" aria-label="Example prompts">
-              {examplePrompts.map((prompt) => (
-                <li key={prompt}>
-                  <button
-                    type="button"
-                    onClick={() => void send(prompt)}
-                    className="rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm hover:border-violet-400 hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-violet-500 dark:hover:bg-violet-950"
-                  >
-                    {prompt}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {!started ? (
+          <Landing onPrompt={(prompt) => void send(prompt)} />
         ) : (
           <ol aria-label="Conversation" className="flex flex-1 flex-col gap-4 pb-4">
             {messages.map((message) => (
@@ -216,15 +197,31 @@ export function Chat() {
           </button>
           {quota && model !== "mock" && (
             <p role="status" className="w-full px-2 pb-1 text-xs text-zinc-500 dark:text-zinc-400">
-              {quota.remaining > 0
-                ? `${quota.remaining} of ${quota.limit} free AI requests left today. The Mock model is unlimited.`
-                : "Free AI requests used up for today. The Mock model is still unlimited."}
+              {quota.remaining > 0 ? (
+                `${quota.remaining} of ${quota.limit} free AI requests left today (shared across all models). The Mock model is unlimited.`
+              ) : (
+                <>
+                  Free AI requests used up for today. The Mock model is still unlimited.
+                  {quota.contact && (
+                    <>
+                      {" "}
+                      Need more?{" "}
+                      <a
+                        href={`mailto:${quota.contact}?subject=${encodeURIComponent("blockquilt demo: more requests")}`}
+                        className="font-medium text-violet-700 underline dark:text-violet-300"
+                      >
+                        Email {quota.contact}
+                      </a>
+                    </>
+                  )}
+                </>
+              )}
             </p>
           )}
         </form>
       </div>
 
-      <ActionLog actions={actions} className="h-fit lg:sticky lg:top-20" />
+      {started && <ActionLog actions={actions} className="h-fit lg:sticky lg:top-20" />}
     </div>
   );
 }

@@ -40,6 +40,31 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
           {children}
         </main>
+        <footer className="border-t border-zinc-200 dark:border-zinc-800">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-zinc-500 sm:px-6 dark:text-zinc-400">
+            <p>blockquilt · open source, MIT licensed</p>
+            <nav aria-label="Project links" className="flex gap-4">
+              <a
+                href="https://github.com/AliRazaSaqib/blockquilt"
+                className="hover:text-zinc-900 dark:hover:text-zinc-100"
+              >
+                GitHub
+              </a>
+              <a
+                href="https://www.npmjs.com/package/blockquilt"
+                className="hover:text-zinc-900 dark:hover:text-zinc-100"
+              >
+                npm
+              </a>
+              <a
+                href="https://github.com/AliRazaSaqib/blockquilt/tree/main/docs"
+                className="hover:text-zinc-900 dark:hover:text-zinc-100"
+              >
+                Docs
+              </a>
+            </nav>
+          </div>
+        </footer>
       </body>
     </html>
   );

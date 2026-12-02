@@ -262,6 +262,122 @@ const pricing: BlockQuiltDocument = {
   ],
 };
 
+const order: BlockQuiltDocument = {
+  version: "1",
+  blocks: [
+    { type: "text", variant: "heading", content: "Order #1042 is on its way" },
+    {
+      type: "keyvalue",
+      title: "Order details",
+      format: "markdown",
+      items: [
+        { label: "Status", value: "**Shipped**" },
+        { label: "Placed", value: "2025-11-28" },
+        { label: "Items", value: 3 },
+        { label: "Total", value: "$120.50" },
+        { label: "Carrier", value: "DHL Express" },
+        { label: "Tracking", value: "[Track parcel](https://example.com/track/1042)" },
+      ],
+    },
+    {
+      type: "progress",
+      title: "Delivery",
+      items: [
+        { label: "Journey to you", value: 3, max: 4, valueLabel: "Out for delivery" },
+        { label: "Estimated arrival", value: 80, valueLabel: "Today, 2–5 pm" },
+      ],
+    },
+    {
+      type: "timeline",
+      title: "Tracking history",
+      events: [
+        { date: "2025-11-28", title: "Order placed", status: "done" },
+        { date: "2025-11-29", title: "Shipped from Berlin", status: "done" },
+        { date: "2025-12-01", title: "Out for delivery", status: "current" },
+        { date: "2025-12-01", title: "Delivered", status: "upcoming" },
+      ],
+    },
+    {
+      type: "card",
+      actions: [
+        { label: "Change delivery address", actionId: "change-address", variant: "secondary" },
+        { label: "Contact support", actionId: "contact-support", variant: "ghost" },
+      ],
+    },
+  ],
+};
+
+const code: BlockQuiltDocument = {
+  version: "1",
+  blocks: [
+    { type: "text", variant: "heading", content: "Rename files with Python" },
+    {
+      type: "text",
+      format: "markdown",
+      content:
+        "This script adds a date prefix to every `.jpg` in a folder. Run it with `python rename.py ./photos`.",
+    },
+    {
+      type: "code",
+      language: "python",
+      title: "rename.py",
+      code: [
+        "import sys",
+        "from datetime import date",
+        "from pathlib import Path",
+        "",
+        "folder = Path(sys.argv[1])",
+        "prefix = date.today().isoformat()",
+        "",
+        'for photo in sorted(folder.glob("*.jpg")):',
+        '    target = photo.with_name(f"{prefix}_{photo.name}")',
+        "    photo.rename(target)",
+        '    print(f"{photo.name} -> {target.name}")',
+      ].join("\n"),
+    },
+    {
+      type: "alert",
+      variant: "warning",
+      title: "Try it on a copy first",
+      message: "Renaming can't be undone. Test the script on a copy of the folder.",
+    },
+  ],
+};
+
+const roadmap: BlockQuiltDocument = {
+  version: "1",
+  blocks: [
+    { type: "text", variant: "heading", content: "Mobile app launch plan" },
+    {
+      type: "image",
+      src: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200&q=80&auto=format&fit=crop",
+      alt: "Five people working on laptops around a wooden table",
+      caption: "The launch team at the kickoff workshop.",
+      width: 1200,
+      height: 800,
+    },
+    {
+      type: "timeline",
+      title: "Milestones",
+      format: "markdown",
+      events: [
+        { date: "2026-01-15", title: "Design finished", status: "done" },
+        {
+          date: "2026-03-01",
+          title: "Public beta",
+          status: "current",
+          description: "Collecting feedback from the first **500 users**.",
+        },
+        { date: "2026-06-01", title: "Launch", status: "upcoming" },
+      ],
+    },
+    {
+      type: "progress",
+      items: [{ label: "Beta checklist", value: 18, max: 24, valueLabel: "18 of 24 tasks" }],
+    },
+  ],
+};
+
 const help: BlockQuiltDocument = {
   version: "1",
   blocks: [
@@ -278,6 +394,9 @@ const help: BlockQuiltDocument = {
         "Show quarterly sales as a chart and table",
         "Create a signup form",
         "Compare 3 pricing plans",
+        "Where is my order?",
+        "Write a Python script to rename photos",
+        "Plan our mobile app launch",
       ],
     },
     {
@@ -311,6 +430,9 @@ export function pickMockResponse(prompt: string): BlockQuiltDocument {
   const p = prompt.toLowerCase();
   if (/(sale|revenue|chart|quarter)/.test(p)) return sales;
   if (/(sign ?up|form|register|account)/.test(p)) return signup;
+  if (/(order|deliver|track|ship)/.test(p)) return order;
+  if (/(code|script|python|function|rename)/.test(p)) return code;
+  if (/(roadmap|launch|milestone|timeline)/.test(p)) return roadmap;
   if (/(pric|plan|compare|tier)/.test(p)) return pricing;
   return help;
 }

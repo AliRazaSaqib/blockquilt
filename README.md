@@ -17,13 +17,13 @@ The model can shape the interface. It can never inject HTML or run code.
 
 </div>
 
-<!-- Demo GIF: record the chat page streaming "Show quarterly sales as a chart and table"
-     and save it as docs/assets/demo.gif, then replace this comment with:
-     <p align="center"><img src="./docs/assets/demo.gif" alt="blockquilt streaming a sales dashboard" width="800"></p> -->
+<p align="center">
+  <a href="https://blockquilt.vercel.app"><img src="./docs/assets/home-dark.png" alt="The blockquilt demo home page: let AI answer with real, safe UI, with a three-step explanation from question to JSON to rendered UI" width="900"></a>
+</p>
 
-| Chat (streaming)                                                                       | Security playground                                                                                 |
-| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| ![A streamed answer with stats, a bar chart and a table](./docs/assets/chat-light.png) | ![The security playground neutralizing a script-injection payload](./docs/assets/security-dark.png) |
+| Chat (streaming)                                                                       | Block gallery                                                                                    | Security playground                                                                                 |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| ![A streamed answer with stats, a bar chart and a table](./docs/assets/chat-light.png) | ![The block gallery with a live JSON editor next to the preview](./docs/assets/gallery-dark.png) | ![The security playground neutralizing a script-injection payload](./docs/assets/security-dark.png) |
 
 ## Why blockquilt
 
