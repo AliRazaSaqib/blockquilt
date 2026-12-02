@@ -1,4 +1,4 @@
-import { formatWait, quotaConfig, refundQuota, takeQuota } from "@/lib/free-quota";
+import { formatWait, quotaConfig, quotaContact, refundQuota, takeQuota } from "@/lib/free-quota";
 import { mockStream, pickMockResponse } from "@/lib/mock-responses";
 import { resolveModel } from "@/lib/models";
 import { streamFromAnthropic, streamFromGemini, streamFromOpenAI } from "@/lib/providers";
@@ -56,8 +56,13 @@ export async function POST(request: Request): Promise<Response> {
     if (!quota.allowed) {
       return Response.json(
         {
-          error: `You've used your ${quota.limit} free AI requests. Try again in ${formatWait(quota.resetSeconds)}, or switch to the Mock model, which is free and unlimited.`,
-          quota: { limit: quota.limit, remaining: 0, resetSeconds: quota.resetSeconds },
+          error: `You've used your ${quota.limit} free AI requests (shared across all models). Try again in ${formatWait(quota.resetSeconds)}, or switch to the Mock model, which is free and unlimited. Need more requests? Email ${quotaContact()}.`,
+          quota: {
+            limit: quota.limit,
+            remaining: 0,
+            resetSeconds: quota.resetSeconds,
+            contact: quotaContact(),
+          },
         },
         {
           status: 429,

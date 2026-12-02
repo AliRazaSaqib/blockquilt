@@ -8,6 +8,10 @@ import { createHash } from "node:crypto";
  * - DEMO_FREE_REQUESTS   requests per visitor per window (default 2)
  * - DEMO_WINDOW_HOURS    window length in hours (default 24)
  * - DEMO_RATE_LIMIT=off  disables the quota (e.g. for local development)
+ * - DEMO_CONTACT_EMAIL   shown to visitors who need more requests
+ *
+ * The quota is shared across all real models: a visitor gets 2 requests in
+ * total, whichever models they pick (one Opus + one Sonnet, or two of one).
  * - KV_REST_API_URL + KV_REST_API_TOKEN (Vercel's Upstash integration), or
  *   UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN: a shared Redis store.
  *   Without one, counts live in this server instance's memory, which is fine
@@ -26,6 +30,11 @@ export interface QuotaConfig {
   enabled: boolean;
   limit: number;
   windowSeconds: number;
+}
+
+/** Who visitors can contact for more requests. */
+export function quotaContact(env: NodeJS.ProcessEnv = process.env): string {
+  return env.DEMO_CONTACT_EMAIL?.trim() || "raza80540@gmail.com";
 }
 
 export function quotaConfig(env: NodeJS.ProcessEnv = process.env): QuotaConfig {
