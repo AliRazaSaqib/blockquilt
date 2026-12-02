@@ -256,6 +256,24 @@ Keyboard-accessible tabs, each containing nested blocks.
 | `label`    | string  | yes      | max 60 chars                          |             |
 | `children` | block[] | yes      | max 50 items                          |             |
 
+## `accordion`
+
+Collapsible sections, each with a summary and nested blocks.
+
+| Prop    | Type          | Required | Limits                                | Description                                                     |
+| ------- | ------------- | -------- | ------------------------------------- | --------------------------------------------------------------- |
+| `type`  | `"accordion"` | yes      |                                       |                                                                 |
+| `id`    | string        |          | min 1 chars, max 64 chars, identifier | Optional stable id. Used as the React key and for host lookups. |
+| `items` | object[]      | yes      | min 1 items, max 100 items            |                                                                 |
+
+#### `items[]`
+
+| Prop       | Type    | Required | Limits        | Description                                             |
+| ---------- | ------- | -------- | ------------- | ------------------------------------------------------- |
+| `title`    | string  | yes      | max 300 chars | Visible summary of the collapsible section.             |
+| `open`     | boolean |          |               | Whether the section starts expanded. Defaults to false. |
+| `children` | block[] | yes      | max 50 items  |                                                         |
+
 ## `timeline`
 
 A vertical, chronological list of dated events.

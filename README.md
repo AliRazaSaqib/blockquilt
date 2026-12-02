@@ -32,7 +32,7 @@ Chat and agent apps increasingly want the model to answer with UI instead of wal
 Most teams hand-roll this: a JSON format, a switch statement, some components, and hope. blockquilt is that layer, done carefully:
 
 - **Safe by default.** Strings are always text. No `dangerouslySetInnerHTML` anywhere (lint-enforced). Links are allow-listed (`https`, `http`, `mailto`). Unknown props such as `onClick`, `style` and `className` are stripped. Depth, size and string length are capped. Buttons and forms only emit events to _your_ code. See the [threat model](./SECURITY.md).
-- **Accessible by default.** Semantic HTML, labelled inputs, keyboard-first forms and tabs, visible focus rings, text alternatives and data tables for charts, and polite `aria-live` announcements while streaming. Every block is tested with axe, and every color pair is tested for WCAG AA contrast.
+- **Accessible by default.** Semantic HTML, labelled inputs, native keyboard-operable accordions, keyboard-first forms and tabs, visible focus rings, text alternatives and data tables for charts, and polite `aria-live` announcements while streaming. Every block is tested with axe, and every color pair is tested for WCAG AA contrast.
 - **Tiny.** Zero runtime dependencies besides React and Zod. **18.9 kB min+gzip** for everything (React and Zod excluded), reported in CI with a size budget.
 - **Streaming-native.** A tolerant partial-JSON parser renders each block the moment it's complete, with skeletons for the rest.
 - **Tailwind v4-native.** One CSS import registers the theme tokens and the class sources. Theme it with CSS variables, and it follows _your_ `dark` variant.
@@ -40,7 +40,7 @@ Most teams hand-roll this: a JSON format, a switch statement, some components, a
 
 ## Features
 
-- 11 blocks: `text`, `card`, `table`, `list`, `form`, `chart` (bar, line, pie), `alert`, `button`, `stats`, `tabs`, `timeline`
+- 12 blocks: `text`, `card`, `table`, `list`, `form`, `chart` (bar, line, pie), `alert`, `button`, `stats`, `tabs`, `accordion`, `timeline`
 - `<BlockQuilt />` renderer with per-block validation, so one bad block never breaks the response
 - Configurable fallback: hidden in production, a visible warning in development, plus `onError`
 - `useBlockQuiltStream()` for strings, `ReadableStream`s and async iterables
@@ -172,19 +172,20 @@ npx degit AliRazaSaqib/blockquilt/templates/nextjs-starter my-app
 
 A document is `{ "version": "1", "blocks": [...] }`. Every block is discriminated by `type`.
 
-| Block      | Key props                                                                     | Notes                                                                        |
-| ---------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `text`     | `content`, `variant` (body · heading · caption), `level`, `format`            | `format: "markdown"` allows `**bold**`, `*italic*`, `` `code` ``, safe links |
-| `card`     | `title`, `description`, `children[]`, `actions[]`                             | Container, rendered as a named `<section>`                                   |
-| `table`    | `columns[{key,label,align}]`, `rows[]`, `caption`                             | Up to 500 rows, keyboard-scrollable region                                   |
-| `list`     | `items[]`, `ordered`, `format`                                                | Up to 100 items                                                              |
-| `form`     | `id`, `fields[]`, `submitLabel`                                               | text, email, number, textarea, select, checkbox, radio, date                 |
-| `chart`    | `kind` (bar · line · pie), `title`, `data[]` or `series[]`, `summary`, `unit` | SVG, with a generated text summary and a data table                          |
-| `alert`    | `variant` (info · success · warning · error), `title`, `message`              | Meaning never conveyed by color alone                                        |
-| `button`   | `label`, `actionId`, `variant`, `payload`                                     | Emits `onAction`; never runs code                                            |
-| `stats`    | `items[{label,value,change,trend}]`                                           | Description list                                                             |
-| `tabs`     | `label`, `tabs[{label, children[]}]`                                          | WAI-ARIA tabs with arrow/Home/End keys                                       |
-| `timeline` | `title`, `events[{date, title, description, status}]`, `format`               | Ordered list; ISO dates become `<time>`, current step gets `aria-current`    |
+| Block       | Key props                                                                     | Notes                                                                        |
+| ----------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `text`      | `content`, `variant` (body · heading · caption), `level`, `format`            | `format: "markdown"` allows `**bold**`, `*italic*`, `` `code` ``, safe links |
+| `card`      | `title`, `description`, `children[]`, `actions[]`                             | Container, rendered as a named `<section>`                                   |
+| `table`     | `columns[{key,label,align}]`, `rows[]`, `caption`                             | Up to 500 rows, keyboard-scrollable region                                   |
+| `list`      | `items[]`, `ordered`, `format`                                                | Up to 100 items                                                              |
+| `form`      | `id`, `fields[]`, `submitLabel`                                               | text, email, number, textarea, select, checkbox, radio, date                 |
+| `chart`     | `kind` (bar · line · pie), `title`, `data[]` or `series[]`, `summary`, `unit` | SVG, with a generated text summary and a data table                          |
+| `alert`     | `variant` (info · success · warning · error), `title`, `message`              | Meaning never conveyed by color alone                                        |
+| `button`    | `label`, `actionId`, `variant`, `payload`                                     | Emits `onAction`; never runs code                                            |
+| `stats`     | `items[{label,value,change,trend}]`                                           | Description list                                                             |
+| `tabs`      | `label`, `tabs[{label, children[]}]`                                          | WAI-ARIA tabs with arrow/Home/End keys                                       |
+| `accordion` | `items[{title, open, children[]}]`                                            | Native `<details>/<summary>` disclosures with nested blocks                  |
+| `timeline`  | `title`, `events[{date, title, description, status}]`, `format`               | Ordered list; ISO dates become `<time>`, current step gets `aria-current`    |
 
 Every limit, type and description: [docs/schema-reference.md](./docs/schema-reference.md) (generated from the Zod schemas).
 

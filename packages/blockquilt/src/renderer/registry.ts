@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { z } from "zod";
+import { BlockAccordion } from "../components/Accordion";
 import { BlockAlert } from "../components/Alert";
 import { BlockButton } from "../components/Button";
 import { BlockCard } from "../components/Card";
@@ -75,6 +76,7 @@ export const builtinComponents: BuiltinComponents = {
   button: BlockButton,
   stats: BlockStats,
   tabs: BlockTabs,
+  accordion: BlockAccordion,
   timeline: BlockTimeline,
 };
 

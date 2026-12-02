@@ -4,31 +4,21 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
   BlockQuilt,
+  BUILTIN_BLOCK_TYPES,
   createRegistry,
   defineBlock,
   type BlockComponentProps,
   type BlockQuiltError,
   type CardBlock,
 } from "../src";
-import { kitchenSink, nestedCards } from "./fixtures";
+import { kitchenSink, nestedAccordions, nestedCards } from "./fixtures";
 import { expectAccessible } from "./helpers";
 
 describe("<BlockQuilt />", () => {
   it("renders every block type from a document without errors", async () => {
     const onError = vi.fn();
     const { container } = render(<BlockQuilt blocks={kitchenSink} onError={onError} />);
-    for (const type of [
-      "text",
-      "card",
-      "table",
-      "list",
-      "form",
-      "chart",
-      "alert",
-      "button",
-      "stats",
-      "tabs",
-    ]) {
+    for (const type of BUILTIN_BLOCK_TYPES) {
       expect(container.querySelector(`[data-blockquilt-block="${type}"]`)).not.toBeNull();
     }
     expect(onError).not.toHaveBeenCalled();
@@ -90,6 +80,134 @@ describe("<BlockQuilt />", () => {
     expect(onError).toHaveBeenCalledWith(
       expect.objectContaining({ code: "INVALID_BLOCK", path: "blocks[0].children[1]" }),
     );
+  });
+
+  it("renders nested accordions through cards and routes child actions to the host", async () => {
+    const onError = vi.fn();
+    const onAction = vi.fn();
+    const { container } = render(
+      <BlockQuilt
+        onError={onError}
+        onAction={onAction}
+        blocks={{
+          type: "accordion",
+          items: [
+            {
+              title: "Shipping",
+              open: true,
+              children: [
+                {
+                  type: "card",
+                  title: "Delivery options",
+                  children: [
+                    {
+                      type: "accordion",
+                      items: [
+                        {
+                          title: "Express delivery",
+                          open: true,
+                          children: [
+                            { type: "text", content: "Arrives tomorrow." },
+                            {
+                              type: "button",
+                              id: "express",
+                              label: "Choose express",
+                              actionId: "choose-express",
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(container.querySelectorAll('[data-blockquilt-block="accordion"]')).toHaveLength(2);
+    expect(screen.getByRole("region", { name: "Delivery options" })).toBeInTheDocument();
+    expect(screen.getByText("Arrives tomorrow.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Choose express" }));
+    expect(onAction).toHaveBeenCalledWith({
+      source: "button",
+      blockId: "express",
+      actionId: "choose-express",
+      payload: undefined,
+    });
+    expect(onError).not.toHaveBeenCalled();
+    await expectAccessible(container);
+  });
+
+  it("isolates invalid accordion children and reports their section paths", () => {
+    const onError = vi.fn();
+    render(
+      <BlockQuilt
+        onError={onError}
+        fallback={(error) => <p>fallback:{error.code}</p>}
+        blocks={{
+          type: "accordion",
+          items: [
+            {
+              title: "Shipping",
+              open: true,
+              children: [
+                { type: "text", content: "Free delivery." },
+                { type: "text", content: 42 },
+              ],
+            },
+            { title: "Returns", open: true, children: [{ type: "text", content: "30 days." }] },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("Shipping")).toBeInTheDocument();
+    expect(screen.getByText("Free delivery.")).toBeInTheDocument();
+    expect(screen.getByText("30 days.")).toBeInTheDocument();
+    expect(screen.getByText("fallback:INVALID_BLOCK")).toBeInTheDocument();
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: "INVALID_BLOCK",
+        path: "blocks[0].items[0].children[1]",
+      }),
+    );
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it("enforces render-time depth limits through accordion sections", () => {
+    const onError = vi.fn();
+    const { container } = render(
+      <BlockQuilt onError={onError} maxDepth={2} blocks={nestedAccordions(3)} />,
+    );
+    expect(container.querySelectorAll('[data-blockquilt-block="accordion"]')).toHaveLength(2);
+    expect(screen.queryByText("deepest")).toBeNull();
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: "MAX_DEPTH",
+        path: "blocks[0].items[0].children[0].items[0].children[0]",
+      }),
+    );
+  });
+
+  it("counts closed accordion children toward the render-time block budget", () => {
+    const onError = vi.fn();
+    render(
+      <BlockQuilt
+        onError={onError}
+        maxBlocks={2}
+        blocks={{
+          type: "accordion",
+          items: [
+            { title: "Shipping", open: true, children: [{ type: "text", content: "One" }] },
+            { title: "Returns", children: [{ type: "text", content: "Two" }] },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("One")).toBeInTheDocument();
+    expect(screen.queryByText("Two")).toBeNull();
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: "MAX_BLOCKS" }));
   });
 
   it("shows dev warnings by default outside production and hides them when disabled", () => {

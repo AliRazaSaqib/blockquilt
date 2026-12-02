@@ -126,6 +126,21 @@ export const kitchenSink: BlockQuiltDocument = {
       ],
     },
     {
+      type: "accordion",
+      id: "report-faq",
+      items: [
+        {
+          title: "How is revenue calculated?",
+          open: true,
+          children: [{ type: "text", content: "Revenue includes all paid subscriptions." }],
+        },
+        {
+          title: "What is excluded?",
+          children: [{ type: "list", items: ["Free trials", "Refunded purchases"] }],
+        },
+      ],
+    },
+    {
       type: "timeline",
       title: "Launch plan",
       format: "markdown",
@@ -143,5 +158,16 @@ export function nestedCards(depth: number): unknown {
   let block: Record<string, unknown> = { type: "text", content: "deepest" };
   for (let i = 1; i < depth; i += 1)
     block = { type: "card", title: `level ${depth - i}`, children: [block] };
+  return block;
+}
+
+/** Builds a chain of accordion sections nested `depth` levels deep. */
+export function nestedAccordions(depth: number): unknown {
+  let block: Record<string, unknown> = { type: "text", content: "deepest" };
+  for (let i = 1; i < depth; i += 1)
+    block = {
+      type: "accordion",
+      items: [{ title: `level ${depth - i}`, open: true, children: [block] }],
+    };
   return block;
 }

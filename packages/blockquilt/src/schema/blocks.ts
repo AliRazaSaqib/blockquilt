@@ -5,7 +5,7 @@ import { blockId, identifier, label, primitive, text } from "./primitives";
 /*
  * Every block is a plain object discriminated by `type`.
  *
- * Container blocks (card, tabs) are defined through factories that take the
+ * Container blocks (card, tabs, accordion) are defined through factories that take the
  * schema for their children. That gives us two flavours from one definition:
  *
  * - "strict" schemas, where children are fully validated recursively. Used by
@@ -347,8 +347,31 @@ export const tabsSchema = <C extends z.ZodType>(child: C) =>
     })
     .describe("Keyboard-accessible tabs, each containing nested blocks.");
 
+/** Accordion factory; see the note at the top of the file. */
+export const accordionSchema = <C extends z.ZodType>(child: C) =>
+  z
+    .object({
+      type: z.literal("accordion"),
+      id: blockId().optional(),
+      items: z
+        .array(
+          z.object({
+            title: label().describe("Visible summary of the collapsible section."),
+            open: z
+              .boolean()
+              .optional()
+              .describe("Whether the section starts expanded. Defaults to false."),
+            children: childArray(child),
+          }),
+        )
+        .min(1)
+        .max(LIMITS.maxItems),
+    })
+    .describe("Collapsible sections, each with a summary and nested blocks.");
+
 export const CardBlockShallowSchema = cardSchema(z.unknown());
 export const TabsBlockShallowSchema = tabsSchema(z.unknown());
+export const AccordionBlockShallowSchema = accordionSchema(z.unknown());
 
 // ---------------------------------------------------------------------------
 // Types
@@ -376,10 +399,15 @@ export type TimelineBlock = z.infer<typeof TimelineBlockSchema>;
 
 type CardBase = z.infer<typeof CardBlockShallowSchema>;
 type TabsBase = z.infer<typeof TabsBlockShallowSchema>;
+type AccordionBase = z.infer<typeof AccordionBlockShallowSchema>;
 
 export type CardBlock = Omit<CardBase, "children"> & { children?: Block[] };
 export type TabItem = Omit<TabsBase["tabs"][number], "children"> & { children: Block[] };
 export type TabsBlock = Omit<TabsBase, "tabs"> & { tabs: TabItem[] };
+export type AccordionItem = Omit<AccordionBase["items"][number], "children"> & {
+  children: Block[];
+};
+export type AccordionBlock = Omit<AccordionBase, "items"> & { items: AccordionItem[] };
 
 /** Any built-in block. */
 export type Block =
@@ -393,6 +421,7 @@ export type Block =
   | ButtonBlock
   | StatsBlock
   | TabsBlock
+  | AccordionBlock
   | TimelineBlock;
 
 export type BlockType = Block["type"];
@@ -403,6 +432,7 @@ export type BlockType = Block["type"];
 
 export const CardBlockSchema = cardSchema(z.lazy(() => BlockSchema));
 export const TabsBlockSchema = tabsSchema(z.lazy(() => BlockSchema));
+export const AccordionBlockSchema = accordionSchema(z.lazy(() => BlockSchema));
 
 /** Names of all built-in block types, in documentation order. */
 export const BUILTIN_BLOCK_TYPES = [
@@ -416,6 +446,7 @@ export const BUILTIN_BLOCK_TYPES = [
   "button",
   "stats",
   "tabs",
+  "accordion",
   "timeline",
 ] as const satisfies readonly BlockType[];
 
@@ -433,6 +464,7 @@ export const BlockSchema: z.ZodType<Block> = z.discriminatedUnion(
     ButtonBlockSchema,
     StatsBlockSchema,
     TabsBlockSchema,
+    AccordionBlockSchema,
     TimelineBlockSchema,
   ],
   {
@@ -458,5 +490,6 @@ export const shallowBlockSchemas = {
   button: ButtonBlockSchema,
   stats: StatsBlockSchema,
   tabs: TabsBlockShallowSchema,
+  accordion: AccordionBlockShallowSchema,
   timeline: TimelineBlockSchema,
 } as const satisfies Record<BlockType, z.ZodType>;

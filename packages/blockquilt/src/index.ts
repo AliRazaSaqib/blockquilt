@@ -38,6 +38,7 @@ export { BlockAlert } from "./components/Alert";
 export { BlockButton, buttonClasses, type ButtonVariant } from "./components/Button";
 export { BlockStats } from "./components/Stats";
 export { BlockTabs } from "./components/Tabs";
+export { BlockAccordion } from "./components/Accordion";
 export { BlockTimeline } from "./components/Timeline";
 export { BlockSkeleton } from "./components/Skeleton";
 export type { BlockComponentProps, BlockQuiltAction } from "./components/types";

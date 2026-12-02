@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { BlockAccordion } from "../src/components/Accordion";
 import { BlockAlert } from "../src/components/Alert";
 import { BlockButton } from "../src/components/Button";
 import { BlockCard } from "../src/components/Card";
@@ -12,7 +13,7 @@ import { BlockTable } from "../src/components/Table";
 import { BlockTabs } from "../src/components/Tabs";
 import { BlockText } from "../src/components/Text";
 import { BlockTimeline } from "../src/components/Timeline";
-import type { ChartBlock } from "../src/schema";
+import type { AccordionBlock, ChartBlock } from "../src/schema";
 import { expectAccessible } from "./helpers";
 
 describe("BlockText", () => {
@@ -147,6 +148,81 @@ describe("BlockCard", () => {
   it("renders untitled cards as plain containers", () => {
     const { container } = render(<BlockCard block={{ type: "card", description: "Only text" }} />);
     expect(container.querySelector("section")).toBeNull();
+  });
+});
+
+describe("BlockAccordion", () => {
+  const block: AccordionBlock = {
+    type: "accordion",
+    id: "faq",
+    items: [
+      { title: "Shipping", children: [{ type: "text", content: "Free delivery." }] },
+      { title: "Returns", open: true, children: [{ type: "text", content: "Within 30 days." }] },
+      { title: "More", open: false, children: [] },
+    ],
+  };
+
+  it("renders native, accessible disclosures with initial open states and child paths", async () => {
+    const renderBlocks = vi.fn((_blocks: readonly unknown[] | undefined, path: string) => (
+      <p>{path}</p>
+    ));
+    const { container } = render(
+      <BlockAccordion block={block} renderBlocks={renderBlocks} className="custom" />,
+    );
+    const sections = container.querySelectorAll("details");
+    expect(sections).toHaveLength(3);
+    expect(sections[0]).not.toHaveAttribute("open");
+    expect(sections[1]).toHaveAttribute("open");
+    expect(sections[2]).not.toHaveAttribute("open");
+    for (const [index, item] of block.items.entries()) {
+      expect(sections[index]?.firstElementChild?.tagName).toBe("SUMMARY");
+      expect(sections[index]?.firstElementChild).toHaveTextContent(item.title);
+      expect(renderBlocks).toHaveBeenCalledWith(item.children, `items[${index}].children`);
+    }
+    expect(container.firstElementChild).toHaveAttribute("data-blockquilt-block", "accordion");
+    expect(container.firstElementChild).toHaveAttribute("data-blockquilt-id", "faq");
+    expect(container.firstElementChild).toHaveClass("custom");
+    await expectAccessible(container);
+  });
+
+  it("opens and closes each section independently", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<BlockAccordion block={block} />);
+    const sections = container.querySelectorAll("details");
+    await user.click(screen.getByText("Shipping"));
+    expect(sections[0]).toHaveAttribute("open");
+    expect(sections[1]).toHaveAttribute("open");
+    await user.click(screen.getByText("Returns"));
+    expect(sections[0]).toHaveAttribute("open");
+    expect(sections[1]).not.toHaveAttribute("open");
+    await user.click(screen.getByText("Shipping"));
+    expect(sections[0]).not.toHaveAttribute("open");
+  });
+
+  it("keeps the summary controls in keyboard tab order", async () => {
+    const user = userEvent.setup();
+    render(<BlockAccordion block={block} />);
+    for (const title of ["Shipping", "Returns", "More"]) {
+      await user.tab();
+      expect(screen.getByText(title)).toHaveFocus();
+    }
+  });
+
+  it("preserves child form state when a section closes and reopens", async () => {
+    const user = userEvent.setup();
+    render(
+      <BlockAccordion
+        block={{ type: "accordion", items: [{ title: "Delivery", open: true, children: [] }] }}
+        renderBlocks={() => <input aria-label="Delivery note" />}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Delivery note" });
+    await user.type(input, "Leave at the door");
+    await user.click(screen.getByText("Delivery"));
+    expect(input).toBeInTheDocument();
+    await user.click(screen.getByText("Delivery"));
+    expect(screen.getByRole("textbox", { name: "Delivery note" })).toBe(input);
+    expect(input).toHaveValue("Leave at the door");
   });
 });
 

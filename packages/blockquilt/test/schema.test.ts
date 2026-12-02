@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  AccordionBlockSchema,
+  AccordionBlockShallowSchema,
   BUILTIN_BLOCK_TYPES,
   BlockQuiltDocumentSchema,
   BlockSchema,
@@ -10,6 +12,7 @@ import {
   TextBlockSchema,
   TimelineBlockSchema,
   createDocumentSchema,
+  childBlockArrays,
   measureBlocks,
 } from "../src/schema";
 import { kitchenSink, nestedCards } from "./fixtures";
@@ -141,6 +144,90 @@ describe("block schemas", () => {
   });
 });
 
+describe("accordion schema", () => {
+  const section = { title: "Shipping", children: [{ type: "text", content: "Free delivery." }] };
+  const accordion = (items: unknown[]) =>
+    AccordionBlockSchema.safeParse({ type: "accordion", items });
+
+  it("accepts sections with optional initial open state and nested containers", () => {
+    const block = {
+      type: "accordion",
+      id: "faq",
+      items: [
+        section,
+        {
+          title: "Returns",
+          open: true,
+          children: [{ type: "card", children: [{ type: "text", content: "Within 30 days." }] }],
+        },
+        { title: "More", open: false, children: [] },
+      ],
+    };
+    expect(AccordionBlockSchema.parse(block)).toEqual(block);
+  });
+
+  it("rejects missing fields, invalid open states and malformed child blocks", () => {
+    for (const item of [
+      { children: [] },
+      { title: "Shipping" },
+      { ...section, title: 42 },
+      { ...section, open: "true" },
+      { ...section, children: [{ type: "text" }] },
+      { ...section, children: [{ type: "iframe" }] },
+      { ...section, children: [{ type: "card", children: [{ type: "text" }] }] },
+    ]) {
+      expect(accordion([item]).success).toBe(false);
+    }
+  });
+
+  it("bounds section counts, child counts and title lengths", () => {
+    expect(accordion([]).success).toBe(false);
+    expect(accordion(Array.from({ length: LIMITS.maxItems }, () => section)).success).toBe(true);
+    expect(accordion(Array.from({ length: LIMITS.maxItems + 1 }, () => section)).success).toBe(
+      false,
+    );
+    const children = Array.from({ length: LIMITS.maxChildren }, () => section.children[0]);
+    expect(accordion([{ ...section, children }]).success).toBe(true);
+    expect(accordion([{ ...section, children: [...children, section.children[0]] }]).success).toBe(
+      false,
+    );
+    expect(accordion([{ ...section, title: "a".repeat(LIMITS.maxLabelLength) }]).success).toBe(
+      true,
+    );
+    expect(accordion([{ ...section, title: "a".repeat(LIMITS.maxLabelLength + 1) }]).success).toBe(
+      false,
+    );
+  });
+
+  it("sanitizes titles and strips unsupported props at every level", () => {
+    const parsed = AccordionBlockSchema.parse({
+      type: "accordion",
+      className: "fixed inset-0",
+      items: [
+        {
+          title: "Shipping\u0000\u202e",
+          onClick: "alert(1)",
+          children: [{ type: "text", content: "Delivery", style: { position: "fixed" } }],
+        },
+      ],
+    });
+    expect(parsed).toEqual({
+      type: "accordion",
+      items: [{ title: "Shipping", children: [{ type: "text", content: "Delivery" }] }],
+    });
+    expect(AccordionBlockSchema.safeParse({ ...parsed, id: "<script>" }).success).toBe(false);
+  });
+
+  it("validates section props shallowly so a bad child can be handled separately", () => {
+    const block = { type: "accordion", items: [{ ...section, children: [{ type: "unknown" }] }] };
+    expect(AccordionBlockShallowSchema.safeParse(block).success).toBe(true);
+    expect(AccordionBlockSchema.safeParse(block).success).toBe(false);
+    expect(
+      AccordionBlockShallowSchema.safeParse({ ...block, items: [{ ...section, open: 1 }] }).success,
+    ).toBe(false);
+  });
+});
+
 describe("document limits", () => {
   it("enforces the default max depth of 5", () => {
     const ok = BlockQuiltDocumentSchema.safeParse({ version: "1", blocks: [nestedCards(5)] });
@@ -184,5 +271,30 @@ describe("document limits", () => {
       ],
     };
     expect(measureBlocks([tabs], 5)).toMatchObject({ count: 3, depth: 3 });
+  });
+
+  it("counts children across accordion sections and reports excessive depth", () => {
+    const accordion = {
+      type: "accordion",
+      items: [
+        { title: "Shipping", children: [{ type: "text", content: "Free delivery." }] },
+        {
+          title: "Returns",
+          children: [{ type: "card", children: [{ type: "text", content: "30 days." }] }],
+        },
+      ],
+    };
+    expect(measureBlocks([accordion], 3)).toEqual({ count: 4, depth: 3 });
+    expect(measureBlocks([accordion], 2)).toEqual({
+      count: 4,
+      depth: 3,
+      tooDeepPath: "blocks[0].items[1].children[0].children[0]",
+    });
+  });
+
+  it("ignores malformed accordion sections during structural checks", () => {
+    expect(
+      childBlockArrays({ type: "accordion", items: [null, false, {}, { children: "invalid" }] }),
+    ).toEqual([]);
   });
 });
