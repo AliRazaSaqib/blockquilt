@@ -18,12 +18,12 @@ The model can shape the interface. It can never inject HTML or run code.
 </div>
 
 <p align="center">
-  <a href="https://blockquilt.vercel.app"><img src="./docs/assets/home-dark.png" alt="The blockquilt demo home page: let AI answer with real, safe UI, with a three-step explanation from question to JSON to rendered UI" width="900"></a>
+  <a href="https://blockquilt.vercel.app"><img src="./docs/assets/demo-home.png" alt="The blockquilt demo home page: let AI answer with real, safe UI, with a three-step explanation from question to JSON to rendered UI" width="900"></a>
 </p>
 
-| Chat (streaming)                                                                       | Block gallery                                                                                    | Security playground                                                                                 |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| ![A streamed answer with stats, a bar chart and a table](./docs/assets/chat-light.png) | ![The block gallery with a live JSON editor next to the preview](./docs/assets/gallery-dark.png) | ![The security playground neutralizing a script-injection payload](./docs/assets/security-dark.png) |
+| [Chat (streaming)](https://blockquilt.vercel.app)                                                                      | [Block gallery](https://blockquilt.vercel.app/gallery)                                                                                    | [Security playground](https://blockquilt.vercel.app/security)                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [![A streamed answer with stats, a bar chart and a table](./docs/assets/demo-chat.png)](https://blockquilt.vercel.app) | [![The block gallery with a live JSON editor next to the preview](./docs/assets/demo-gallery.png)](https://blockquilt.vercel.app/gallery) | [![The security playground neutralizing a script-injection payload](./docs/assets/demo-security.png)](https://blockquilt.vercel.app/security) |
 
 ## Why blockquilt
 
