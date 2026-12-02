@@ -41,7 +41,7 @@ export function ModelPicker({
         value={value}
         disabled={disabled || models.length === 0}
         onChange={(event) => onChange(event.target.value)}
-        className="h-full w-full cursor-pointer appearance-none truncate rounded-xl border border-zinc-200 bg-zinc-50 py-2 pl-3 pr-9 text-sm text-zinc-800 focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 sm:w-[13rem] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+        className="h-full w-full cursor-pointer appearance-none truncate rounded-xl border border-zinc-200 bg-zinc-50 py-2 pl-3 pr-9 text-sm text-zinc-800 focus-visible:outline-2 focus-visible:outline-violet-500 disabled:cursor-not-allowed disabled:opacity-60 sm:w-[13rem] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
       >
         {models.length === 0 && <option value="">Loading models…</option>}
         {groups.map((group) => {

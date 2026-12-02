@@ -6,12 +6,25 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Demo theming: blockquilt reads these CSS variables, so re-branding is just
-   overriding tokens. Here we keep the defaults but soften the radius. */
+   overriding tokens. The demo uses the logo's violet instead of the default
+   indigo, and a softer radius. Every pair keeps WCAG AA contrast:
+   white on #7c3aed is 5.7:1, #2e1065 on #a78bfa is 5.6:1. */
 :root {
   --bq-radius: 0.875rem;
+  --bq-primary: #7c3aed;
+  --bq-primary-hover: #6d28d9;
+  --bq-primary-fg: #ffffff;
+  --bq-ring: #8b5cf6;
+  --bq-chart-1: #7c3aed;
   color-scheme: light;
 }
+/* `:root.dark` outranks blockquilt's own dark rule and the light block above. */
 :root.dark {
+  --bq-primary: #a78bfa;
+  --bq-primary-hover: #c4b5fd;
+  --bq-primary-fg: #2e1065;
+  --bq-ring: #a78bfa;
+  --bq-chart-1: #a78bfa;
   color-scheme: dark;
 }
 

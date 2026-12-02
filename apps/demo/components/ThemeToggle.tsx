@@ -27,7 +27,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-pressed={dark ?? false}
       aria-label="Dark mode"
-      className="grid size-9 place-items-center rounded-md text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+      className="grid size-9 place-items-center rounded-md text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
     >
       <svg
         aria-hidden="true"

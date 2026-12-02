@@ -80,7 +80,7 @@ export function SecurityPlayground() {
   return (
     <div className="flex flex-col gap-6">
       <header className="space-y-2">
-        <p className="text-sm font-medium text-indigo-700 dark:text-indigo-300">
+        <p className="text-sm font-medium text-violet-700 dark:text-violet-300">
           Threat model, live
         </p>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Security playground</h1>
@@ -100,10 +100,10 @@ export function SecurityPlayground() {
                     type="button"
                     aria-pressed={item.id === selected}
                     onClick={() => choose(item.id)}
-                    className={`w-full rounded-lg border px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
+                    className={`w-full rounded-lg border px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 ${
                       item.id === selected
-                        ? "border-indigo-600 bg-indigo-50 dark:border-indigo-400 dark:bg-indigo-950"
-                        : "border-zinc-200 bg-white hover:border-indigo-300 dark:border-zinc-800 dark:bg-zinc-900"
+                        ? "border-violet-600 bg-violet-50 dark:border-violet-400 dark:bg-violet-950"
+                        : "border-zinc-200 bg-white hover:border-violet-300 dark:border-zinc-800 dark:bg-zinc-900"
                     }`}
                   >
                     <span className="block font-medium">{item.title}</span>
@@ -131,7 +131,7 @@ export function SecurityPlayground() {
                 // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
                 tabIndex={0}
                 aria-label="Payload JSON"
-                className="max-h-80 overflow-auto rounded-xl bg-zinc-900 p-4 font-mono text-xs leading-5 text-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:bg-black"
+                className="max-h-80 overflow-auto rounded-xl bg-zinc-900 p-4 font-mono text-xs leading-5 text-zinc-100 focus-visible:outline-2 focus-visible:outline-violet-500 dark:bg-black"
               >
                 {preview}
               </pre>
@@ -145,7 +145,7 @@ export function SecurityPlayground() {
                   value={custom}
                   onChange={(event) => editCustom(event.target.value)}
                   spellCheck={false}
-                  className="min-h-64 rounded-xl border border-zinc-300 bg-white p-4 font-mono text-xs focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+                  className="min-h-64 rounded-xl border border-zinc-300 bg-white p-4 font-mono text-xs focus-visible:outline-2 focus-visible:outline-violet-500 dark:border-zinc-700 dark:bg-zinc-900"
                 />
               </>
             )}
