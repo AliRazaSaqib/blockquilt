@@ -4,8 +4,12 @@ import { BlockAlert } from "../components/Alert";
 import { BlockButton } from "../components/Button";
 import { BlockCard } from "../components/Card";
 import { BlockChart } from "../components/Chart";
+import { BlockCode } from "../components/Code";
 import { BlockForm } from "../components/Form";
+import { BlockImage } from "../components/Image";
+import { BlockKeyValue } from "../components/KeyValue";
 import { BlockList } from "../components/List";
+import { BlockProgress } from "../components/Progress";
 import { BlockStats } from "../components/Stats";
 import { BlockTable } from "../components/Table";
 import { BlockTabs } from "../components/Tabs";
@@ -77,6 +81,10 @@ export const builtinComponents: BuiltinComponents = {
   stats: BlockStats,
   tabs: BlockTabs,
   timeline: BlockTimeline,
+  code: BlockCode,
+  image: BlockImage,
+  progress: BlockProgress,
+  keyvalue: BlockKeyValue,
 };
 
 function builtinDefinitions(): BlockDefinition[] {

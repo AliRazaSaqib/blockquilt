@@ -237,4 +237,84 @@ export const galleryExamples: Array<{ type: string; label: string; blocks: Block
       },
     ],
   },
+  {
+    type: "code",
+    label: "Code",
+    blocks: [
+      {
+        type: "code",
+        language: "ts",
+        title: "app/api/chat/route.ts",
+        code: [
+          'import { streamText } from "ai";',
+          'import { blockquiltSystemPrompt } from "blockquilt/schema";',
+          "",
+          "export async function POST(req: Request) {",
+          "  const { prompt } = await req.json();",
+          "  return streamText({ model, system: blockquiltSystemPrompt, prompt })",
+          "    .toTextStreamResponse();",
+          "}",
+        ].join("\n"),
+      },
+    ],
+  },
+  {
+    type: "image",
+    label: "Image",
+    blocks: [
+      {
+        type: "image",
+        src: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200&q=80&auto=format&fit=crop",
+        alt: "Five people working on laptops around a wooden table",
+        caption: "The product team at the Q4 planning workshop.",
+        width: 1200,
+        height: 800,
+      },
+      {
+        type: "text",
+        variant: "caption",
+        content:
+          "Images load only from hosts the app allows. This one points at an unknown host, so its alt text is shown instead:",
+      },
+      {
+        type: "image",
+        src: "https://tracker.example/pixel.png?user=demo",
+        alt: "Company logo",
+      },
+    ],
+  },
+  {
+    type: "progress",
+    label: "Progress",
+    blocks: [
+      {
+        type: "progress",
+        title: "Q4 goals",
+        items: [
+          { label: "Revenue target", value: 72_400, max: 100_000, valueLabel: "$72.4k of $100k" },
+          { label: "New customers", value: 38, max: 50, valueLabel: "38 of 50" },
+          { label: "Product launch checklist", value: 100 },
+        ],
+      },
+    ],
+  },
+  {
+    type: "keyvalue",
+    label: "Key-value",
+    blocks: [
+      {
+        type: "keyvalue",
+        title: "Order #1042",
+        format: "markdown",
+        items: [
+          { label: "Status", value: "**Shipped**" },
+          { label: "Placed", value: "2025-11-28" },
+          { label: "Items", value: 3 },
+          { label: "Total", value: "$120.50" },
+          { label: "Gift wrap", value: false },
+          { label: "Tracking", value: "[Track parcel](https://example.com/track/1042)" },
+        ],
+      },
+    ],
+  },
 ];

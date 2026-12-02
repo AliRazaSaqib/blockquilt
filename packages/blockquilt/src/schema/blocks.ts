@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LIMITS } from "./limits";
+import { isSafeUrl } from "../security/url";
 import { blockId, identifier, label, primitive, text } from "./primitives";
 
 /*
@@ -305,6 +306,82 @@ export const TimelineBlockSchema = z
   })
   .describe("A vertical, chronological list of dated events.");
 
+export const CodeBlockSchema = z
+  .object({
+    type: z.literal("code"),
+    id: blockId().optional(),
+    code: text(LIMITS.maxCodeLength).describe("The source code. Shown as plain text; never run."),
+    language: z
+      .string()
+      .regex(/^[A-Za-z0-9][A-Za-z0-9+#._-]{0,19}$/, {
+        error: 'Must be a short language name such as "ts", "python" or "c++".',
+      })
+      .optional()
+      .describe('Language name shown as a label, e.g. "ts", "python", "bash".'),
+    title: label(120).optional().describe('Optional title, e.g. a file name like "route.ts".'),
+  })
+  .describe("A block of source code with a copy button. Displayed as text; never executed.");
+
+export const ImageBlockSchema = z
+  .object({
+    type: z.literal("image"),
+    id: blockId().optional(),
+    src: z
+      .string()
+      .max(LIMITS.maxUrlLength)
+      .refine((value) => isSafeUrl(value) && value.toLowerCase().startsWith("https://"), {
+        error: "Must be an absolute https:// URL.",
+      })
+      .describe("Absolute https:// URL of the image. The host app decides which hosts may load."),
+    alt: label().describe(
+      "Text alternative describing the image for people who can't see it. Required.",
+    ),
+    caption: label().optional(),
+    width: z.number().int().min(1).max(LIMITS.maxImageDimension).optional(),
+    height: z.number().int().min(1).max(LIMITS.maxImageDimension).optional(),
+  })
+  .describe(
+    "An image from an https URL with required alt text. Only hosts the app allows are loaded.",
+  );
+
+export const ProgressItemSchema = z.object({
+  label: label(120).describe("What is being measured."),
+  value: z.number().min(0).max(Number.MAX_SAFE_INTEGER),
+  max: z
+    .number()
+    .positive()
+    .max(Number.MAX_SAFE_INTEGER)
+    .optional()
+    .describe("The goal or total. Defaults to 100 (so value is a percentage)."),
+  valueLabel: label(60)
+    .optional()
+    .describe('Readable value text, e.g. "$7.2k of $10k". Defaults to the percentage.'),
+});
+
+export const ProgressBlockSchema = z
+  .object({
+    type: z.literal("progress"),
+    id: blockId().optional(),
+    title: label().optional(),
+    items: z.array(ProgressItemSchema).min(1).max(LIMITS.maxProgressItems),
+  })
+  .describe("One or more labelled progress bars toward a goal (tasks, budgets, targets).");
+
+export const KeyValueItemSchema = z.object({
+  label: label(120),
+  value: z.union([text(LIMITS.maxCellLength), z.number(), z.boolean()]),
+});
+
+export const KeyValueBlockSchema = z
+  .object({
+    type: z.literal("keyvalue"),
+    id: blockId().optional(),
+    title: label().optional().describe("Heading shown above the list; also its accessible name."),
+    items: z.array(KeyValueItemSchema).min(1).max(LIMITS.maxKeyValueItems),
+    format: textFormat.optional().describe("Applies to text values."),
+  })
+  .describe("Labelled facts, such as order details, specifications or a profile.");
+
 // ---------------------------------------------------------------------------
 // Container blocks
 // ---------------------------------------------------------------------------
@@ -377,6 +454,12 @@ export type StatItem = z.infer<typeof StatItemSchema>;
 export type StatsBlock = z.infer<typeof StatsBlockSchema>;
 export type TimelineEvent = z.infer<typeof TimelineEventSchema>;
 export type TimelineBlock = z.infer<typeof TimelineBlockSchema>;
+export type CodeBlock = z.infer<typeof CodeBlockSchema>;
+export type ImageBlock = z.infer<typeof ImageBlockSchema>;
+export type ProgressItem = z.infer<typeof ProgressItemSchema>;
+export type ProgressBlock = z.infer<typeof ProgressBlockSchema>;
+export type KeyValueItem = z.infer<typeof KeyValueItemSchema>;
+export type KeyValueBlock = z.infer<typeof KeyValueBlockSchema>;
 
 type CardBase = z.infer<typeof CardBlockShallowSchema>;
 type TabsBase = z.infer<typeof TabsBlockShallowSchema>;
@@ -397,7 +480,11 @@ export type Block =
   | ButtonBlock
   | StatsBlock
   | TabsBlock
-  | TimelineBlock;
+  | TimelineBlock
+  | CodeBlock
+  | ImageBlock
+  | ProgressBlock
+  | KeyValueBlock;
 
 export type BlockType = Block["type"];
 
@@ -421,6 +508,10 @@ export const BUILTIN_BLOCK_TYPES = [
   "stats",
   "tabs",
   "timeline",
+  "code",
+  "image",
+  "progress",
+  "keyvalue",
 ] as const satisfies readonly BlockType[];
 
 /** Strict schema for any single built-in block, children validated recursively. */
@@ -438,6 +529,10 @@ export const BlockSchema: z.ZodType<Block> = z.discriminatedUnion(
     StatsBlockSchema,
     TabsBlockSchema,
     TimelineBlockSchema,
+    CodeBlockSchema,
+    ImageBlockSchema,
+    ProgressBlockSchema,
+    KeyValueBlockSchema,
   ],
   {
     error: (issue) =>
@@ -463,4 +558,8 @@ export const shallowBlockSchemas = {
   stats: StatsBlockSchema,
   tabs: TabsBlockShallowSchema,
   timeline: TimelineBlockSchema,
+  code: CodeBlockSchema,
+  image: ImageBlockSchema,
+  progress: ProgressBlockSchema,
+  keyvalue: KeyValueBlockSchema,
 } as const satisfies Record<BlockType, z.ZodType>;

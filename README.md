@@ -33,14 +33,14 @@ Most teams hand-roll this: a JSON format, a switch statement, some components, a
 
 - **Safe by default.** Strings are always text. No `dangerouslySetInnerHTML` anywhere (lint-enforced). Links are allow-listed (`https`, `http`, `mailto`). Unknown props such as `onClick`, `style` and `className` are stripped. Depth, size and string length are capped. Buttons and forms only emit events to _your_ code. See the [threat model](./SECURITY.md).
 - **Accessible by default.** Semantic HTML, labelled inputs, keyboard-first forms and tabs, visible focus rings, text alternatives and data tables for charts, and polite `aria-live` announcements while streaming. Every block is tested with axe, and every color pair is tested for WCAG AA contrast.
-- **Tiny.** Zero runtime dependencies besides React and Zod. **About 21 kB min+gzip** for everything (React and Zod excluded), reported in CI with a size budget.
+- **Tiny.** Zero runtime dependencies besides React and Zod. **About 23 kB min+gzip** for all 15 blocks (React and Zod excluded), reported in CI with a size budget.
 - **Streaming-native.** A tolerant partial-JSON parser renders each block the moment it's complete, with skeletons for the rest.
 - **Tailwind v4-native.** One CSS import registers the theme tokens and the class sources. Theme it with CSS variables, and it follows _your_ `dark` variant.
 - **Provider-agnostic.** Works with Anthropic, OpenAI, the Vercel AI SDK, or anything that produces text.
 
 ## Features
 
-- 11 blocks: `text`, `card`, `table`, `list`, `form`, `chart` (bar, line, pie), `alert`, `button`, `stats`, `tabs`, `timeline`
+- 15 blocks: `text`, `card`, `table`, `list`, `form`, `chart` (bar, line, pie), `alert`, `button`, `stats`, `tabs`, `timeline`, `code`, `image`, `progress`, `keyvalue`
 - `<BlockQuilt />` renderer with per-block validation, so one bad block never breaks the response
 - Configurable fallback: hidden in production, a visible warning in development, plus `onError`
 - `useBlockQuiltStream()` for strings, `ReadableStream`s and async iterables
@@ -185,6 +185,10 @@ A document is `{ "version": "1", "blocks": [...] }`. Every block is discriminate
 | `stats`    | `items[{label,value,change,trend}]`                                           | Description list                                                             |
 | `tabs`     | `label`, `tabs[{label, children[]}]`                                          | WAI-ARIA tabs with arrow/Home/End keys                                       |
 | `timeline` | `title`, `events[{date, title, description, status}]`, `format`               | Ordered list; ISO dates become `<time>`, current step gets `aria-current`    |
+| `code`     | `code`, `language`, `title`                                                   | Plain text in a focusable `<pre>`, copy button; never executed               |
+| `image`    | `src` (https), `alt` (required), `caption`, `width`, `height`                 | Loads only hosts listed in `imageHosts`; otherwise shows the alt text        |
+| `progress` | `title`, `items[{label, value, max, valueLabel}]`                             | `role="progressbar"` with `aria-valuetext`                                   |
+| `keyvalue` | `title`, `items[{label, value}]`, `format`                                    | Description list (`<dl>`)                                                    |
 
 Every limit, type and description: [docs/schema-reference.md](./docs/schema-reference.md) (generated from the Zod schemas).
 
@@ -319,7 +323,7 @@ Several good projects tackle generative UI. This table is based on each project'
 | ----------------------------------- | ------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
 | Approach                            | Fixed, vetted block vocabulary + JSON | Your component catalog (Zod) + JSON spec                  | Model designs a UI for a `value` (JSON DSL)    |
 | Frameworks                          | React                                 | React, Vue, Svelte, Solid, React Native, and more         | React (Next.js, React Router, Astro)           |
-| Built-in components                 | 11 blocks, Tailwind                   | 36 shadcn/ui components (optional package)                | Uses your components + HTML elements           |
+| Built-in components                 | 15 blocks, Tailwind                   | 36 shadcn/ui components (optional package)                | Uses your components + HTML elements           |
 | Streaming                           | ✅                                    | ✅                                                        | ✅                                             |
 | State, bindings, expressions        | No (host owns all state)              | ✅ (`$state`, `$cond`, `setState`, …)                     | Reactive updates via a hook                    |
 | Model can set `className` / styles  | No (stripped)                         | Depends on your catalog                                   | `className` appears in the schema              |

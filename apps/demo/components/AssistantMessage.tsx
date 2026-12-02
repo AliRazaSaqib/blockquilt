@@ -1,6 +1,7 @@
 "use client";
 
 import { BlockQuilt, BlockSkeleton, useBlockQuiltStream, type BlockQuiltAction } from "blockquilt";
+import { DEMO_IMAGE_HOSTS } from "@/lib/image-hosts";
 
 interface Props {
   body: ReadableStream<Uint8Array> | null;
@@ -38,6 +39,7 @@ export function AssistantMessage({ body, model, requestError, onAction }: Props)
 
       <BlockQuilt
         blocks={stream.blocks}
+        imageHosts={DEMO_IMAGE_HOSTS}
         pending={stream.pending}
         isStreaming={stream.isStreaming}
         onAction={onAction}

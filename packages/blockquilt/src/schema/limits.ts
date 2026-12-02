@@ -41,6 +41,14 @@ export const LIMITS = {
   maxTabs: 10,
   /** Keys in a button payload. */
   maxPayloadKeys: 20,
+  /** Source text in a code block. */
+  maxCodeLength: 20_000,
+  /** Bars in a progress block. */
+  maxProgressItems: 20,
+  /** Rows in a key-value block. */
+  maxKeyValueItems: 50,
+  /** Pixel size hint for images (width or height). */
+  maxImageDimension: 4_000,
   /** Raw JSON string size accepted by `parseBlocks` / the renderer (bytes, approx.). */
   maxInputLength: 512_000,
   /** Raw JSON nesting depth checked before schema validation. */

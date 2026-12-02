@@ -14,28 +14,32 @@ Get the full JSON Schema at runtime with `getJsonSchema()` from `blockquilt/sche
 
 ## Global limits
 
-| Limit            | Value   |
-| ---------------- | ------- |
-| `maxDepth`       | 5       |
-| `maxBlocks`      | 200     |
-| `maxTextLength`  | 10,000  |
-| `maxLabelLength` | 300     |
-| `maxCellLength`  | 2,000   |
-| `maxUrlLength`   | 2,048   |
-| `maxIdLength`    | 64      |
-| `maxChildren`    | 50      |
-| `maxItems`       | 100     |
-| `maxColumns`     | 20      |
-| `maxRows`        | 500     |
-| `maxDataPoints`  | 200     |
-| `maxSeries`      | 8       |
-| `maxFields`      | 30      |
-| `maxActions`     | 6       |
-| `maxTabs`        | 10      |
-| `maxPayloadKeys` | 20      |
-| `maxInputLength` | 512,000 |
-| `maxJsonDepth`   | 64      |
-| `maxJsonNodes`   | 50,000  |
+| Limit               | Value   |
+| ------------------- | ------- |
+| `maxDepth`          | 5       |
+| `maxBlocks`         | 200     |
+| `maxTextLength`     | 10,000  |
+| `maxLabelLength`    | 300     |
+| `maxCellLength`     | 2,000   |
+| `maxUrlLength`      | 2,048   |
+| `maxIdLength`       | 64      |
+| `maxChildren`       | 50      |
+| `maxItems`          | 100     |
+| `maxColumns`        | 20      |
+| `maxRows`           | 500     |
+| `maxDataPoints`     | 200     |
+| `maxSeries`         | 8       |
+| `maxFields`         | 30      |
+| `maxActions`        | 6       |
+| `maxTabs`           | 10      |
+| `maxPayloadKeys`    | 20      |
+| `maxCodeLength`     | 20,000  |
+| `maxProgressItems`  | 20      |
+| `maxKeyValueItems`  | 50      |
+| `maxImageDimension` | 4,000   |
+| `maxInputLength`    | 512,000 |
+| `maxJsonDepth`      | 64      |
+| `maxJsonNodes`      | 50,000  |
 
 Rules that JSON Schema cannot express are still enforced at runtime: the URL allow-list for markdown links (http, https, mailto only), maximum depth and total block count, duplicate form field names, select/radio options, and chart `data`/`series` exclusivity.
 
@@ -276,3 +280,68 @@ A vertical, chronological list of dated events.
 | `title`       | string                                  | yes      | max 300 chars  |                                                                                                                                                    |
 | `description` | string                                  |          | max 2000 chars |                                                                                                                                                    |
 | `status`      | `"done"` \| `"current"` \| `"upcoming"` |          |                | Progress state. At most one event should be "current".                                                                                             |
+
+## `code`
+
+A block of source code with a copy button. Displayed as text; never executed.
+
+| Prop       | Type     | Required | Limits                                | Description                                                     |
+| ---------- | -------- | -------- | ------------------------------------- | --------------------------------------------------------------- |
+| `type`     | `"code"` | yes      |                                       |                                                                 |
+| `id`       | string   |          | min 1 chars, max 64 chars, identifier | Optional stable id. Used as the React key and for host lookups. |
+| `code`     | string   | yes      | max 20000 chars                       | The source code. Shown as plain text; never run.                |
+| `language` | string   |          | identifier                            | Language name shown as a label, e.g. "ts", "python", "bash".    |
+| `title`    | string   |          | max 120 chars                         | Optional title, e.g. a file name like "route.ts".               |
+
+## `image`
+
+An image from an https URL with required alt text. Only hosts the app allows are loaded.
+
+| Prop      | Type      | Required | Limits                                | Description                                                                    |
+| --------- | --------- | -------- | ------------------------------------- | ------------------------------------------------------------------------------ |
+| `type`    | `"image"` | yes      |                                       |                                                                                |
+| `id`      | string    |          | min 1 chars, max 64 chars, identifier | Optional stable id. Used as the React key and for host lookups.                |
+| `src`     | string    | yes      | max 2048 chars                        | Absolute https:// URL of the image. The host app decides which hosts may load. |
+| `alt`     | string    | yes      | max 300 chars                         | Text alternative describing the image for people who can't see it. Required.   |
+| `caption` | string    |          | max 300 chars                         |                                                                                |
+| `width`   | integer   |          | ≥ 1, ≤ 4000                           |                                                                                |
+| `height`  | integer   |          | ≥ 1, ≤ 4000                           |                                                                                |
+
+## `progress`
+
+One or more labelled progress bars toward a goal (tasks, budgets, targets).
+
+| Prop    | Type         | Required | Limits                                | Description                                                     |
+| ------- | ------------ | -------- | ------------------------------------- | --------------------------------------------------------------- |
+| `type`  | `"progress"` | yes      |                                       |                                                                 |
+| `id`    | string       |          | min 1 chars, max 64 chars, identifier | Optional stable id. Used as the React key and for host lookups. |
+| `title` | string       |          | max 300 chars                         |                                                                 |
+| `items` | object[]     | yes      | min 1 items, max 20 items             |                                                                 |
+
+#### `items[]`
+
+| Prop         | Type   | Required | Limits                  | Description                                                            |
+| ------------ | ------ | -------- | ----------------------- | ---------------------------------------------------------------------- |
+| `label`      | string | yes      | max 120 chars           | What is being measured.                                                |
+| `value`      | number | yes      | ≥ 0, ≤ 9007199254740991 |                                                                        |
+| `max`        | number |          | ≤ 9007199254740991      | The goal or total. Defaults to 100 (so value is a percentage).         |
+| `valueLabel` | string |          | max 60 chars            | Readable value text, e.g. "$7.2k of $10k". Defaults to the percentage. |
+
+## `keyvalue`
+
+Labelled facts, such as order details, specifications or a profile.
+
+| Prop     | Type                      | Required | Limits                                | Description                                                     |
+| -------- | ------------------------- | -------- | ------------------------------------- | --------------------------------------------------------------- |
+| `type`   | `"keyvalue"`              | yes      |                                       |                                                                 |
+| `id`     | string                    |          | min 1 chars, max 64 chars, identifier | Optional stable id. Used as the React key and for host lookups. |
+| `title`  | string                    |          | max 300 chars                         | Heading shown above the list; also its accessible name.         |
+| `items`  | object[]                  | yes      | min 1 items, max 50 items             |                                                                 |
+| `format` | `"plain"` \| `"markdown"` |          |                                       | Applies to text values.                                         |
+
+#### `items[]`
+
+| Prop    | Type                        | Required | Limits        | Description |
+| ------- | --------------------------- | -------- | ------------- | ----------- |
+| `label` | string                      | yes      | max 120 chars |             |
+| `value` | string \| number \| boolean | yes      |               |             |
