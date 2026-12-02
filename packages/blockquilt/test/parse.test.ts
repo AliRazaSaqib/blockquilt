@@ -90,3 +90,49 @@ describe("prepareInput", () => {
     });
   });
 });
+
+describe("prepareInput identity and sharing", () => {
+  it("accepts the same block object twice", () => {
+    const block = { type: "text", content: "hi" };
+    const result = parseBlocks({ version: "1", blocks: [block, block] });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.blocks).toHaveLength(2);
+  });
+
+  it("returns the same sanitized copy for an unchanged block object", () => {
+    const block = { type: "text", content: "hi", onClick: () => {} };
+    const a = prepareInput([block]);
+    const b = prepareInput({ version: "1", blocks: [block, { type: "text", content: "new" }] });
+    expect(a.ok && b.ok).toBe(true);
+    if (a.ok && b.ok) {
+      expect(b.blocks[0]).toBe(a.blocks[0]);
+      expect(b.blocks[0]).not.toBe(block);
+      expect(b.blocks[0]).toEqual({ type: "text", content: "hi" });
+    }
+  });
+
+  it("reports guard problems with the block's path", () => {
+    const loop: Record<string, unknown> = { type: "card" };
+    loop.children = [loop];
+    const result = prepareInput({ blocks: [{ type: "text", content: "ok" }, loop] });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.message).toContain("$.blocks[1].children[0]");
+    const warned = prepareInput([{ type: "text", content: "x", fn: () => {} }]);
+    expect(warned.warnings).toEqual(["$[0].fn: unsupported function removed"]);
+  });
+
+  it("drops non-JSON top-level entries and checks the version", () => {
+    const result = prepareInput({ blocks: [undefined, { type: "text", content: "x" }] });
+    expect(result).toMatchObject({ ok: true, blocks: [{ type: "text", content: "x" }] });
+    expect(prepareInput({ version: 2, blocks: [] })).toMatchObject({
+      ok: false,
+      error: { code: "UNSUPPORTED_VERSION" },
+    });
+  });
+
+  it("enforces the total node budget across blocks", () => {
+    const big = { type: "list", items: Array.from({ length: 100 }, () => "x") };
+    const blocks = Array.from({ length: 600 }, () => big);
+    expect(prepareInput(blocks)).toMatchObject({ ok: false, error: { code: "INPUT_LIMIT" } });
+  });
+});

@@ -129,16 +129,59 @@ describe("BlockForm", () => {
     render(<BlockForm block={block} />);
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(screen.getByRole("radio", { name: "S" })).toHaveFocus();
-    expect(screen.getByRole("group", { name: "Size" })).toHaveAccessibleDescription(
-      "This field is required.",
-    );
+    const group = screen.getByRole("group", { name: "Size" });
+    expect(group).toHaveAccessibleDescription("This field is required.");
+    expect(group).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("status")).toHaveTextContent("1 field needs attention.");
+  });
+});
+
+describe("BlockForm hardening", () => {
+  it("handles a field named like an Object.prototype member", async () => {
+    const emitAction = vi.fn();
+    const block: FormBlock = {
+      type: "form",
+      id: "f",
+      fields: [{ type: "text", name: "toString", label: "Nickname", required: true }],
+    };
+    render(<BlockForm block={block} emitAction={emitAction} />);
+    const input = screen.getByLabelText(/Nickname/);
+    expect(input).not.toHaveAttribute("aria-invalid");
+    await userEvent.type(input, "Ali");
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(emitAction).toHaveBeenCalledWith(
+      expect.objectContaining({ payload: { toString: "Ali" } }),
+    );
+  });
+
+  it("submits identical values only once (double click)", async () => {
+    const emitAction = vi.fn();
+    const block: FormBlock = {
+      type: "form",
+      id: "f",
+      fields: [{ type: "text", name: "city", label: "City", defaultValue: "Lahore" }],
+    };
+    render(<BlockForm block={block} emitAction={emitAction} />);
+    const submit = screen.getByRole("button", { name: "Submit" });
+    await userEvent.dblClick(submit);
+    expect(emitAction).toHaveBeenCalledTimes(1);
+    await userEvent.type(screen.getByLabelText("City"), "!");
+    await userEvent.click(submit);
+    expect(emitAction).toHaveBeenCalledTimes(2);
   });
 });
 
 describe("form validation", () => {
   const field = (overrides: Partial<FormField>): FormField =>
     ({ type: "text", name: "f", label: "F", ...overrides }) as FormField;
+
+  it("rejects impossible calendar dates", () => {
+    const f = field({ type: "date", name: "d", label: "D" });
+    expect(validateField(f, "2024-02-31")).toMatch(/valid date/);
+    expect(validateField(f, "2023-02-29")).toMatch(/valid date/);
+    expect(validateField(f, "2024-13-01")).toMatch(/valid date/);
+    expect(validateField(f, "2024-02-29")).toBeUndefined();
+  });
 
   it("validates lengths", () => {
     const f = field({ validation: { minLength: 2, maxLength: 3 } });

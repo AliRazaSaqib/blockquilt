@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { TableBlock } from "../schema/blocks";
+import { ownValue } from "../own";
 import { cx, focusRing } from "./styles";
 import type { BlockComponentProps } from "./types";
 
@@ -80,7 +81,7 @@ export function BlockTable({ block, className }: BlockComponentProps<TableBlock>
             <tr key={rowIndex} className="border-t border-bq-border">
               {block.columns.map((column) => (
                 <td key={column.key} className={cx("px-4 py-2", align[column.align ?? "left"])}>
-                  <Cell value={row[column.key]} />
+                  <Cell value={ownValue(row, column.key)} />
                 </td>
               ))}
             </tr>

@@ -6,7 +6,7 @@ import {
   type DocumentLimits,
 } from "./schema/document";
 import { LIMITS } from "./schema/limits";
-import { guardInput } from "./security/guard";
+import { guardInput, type GuardResult } from "./security/guard";
 
 export interface ParseOptions extends DocumentLimits {
   /** Maximum length of a JSON string input. Default 512,000 characters. */
@@ -53,29 +53,26 @@ export function prepareInput(input: unknown, options: ParseOptions = {}): Prepar
     }
   }
 
-  const guarded = guardInput(value);
-  if (!guarded.ok) return fail(createError("INPUT_LIMIT", guarded.error));
-  const { warnings } = guarded;
-  value = guarded.value;
+  if (Array.isArray(value)) return prepareBlocks(value, "$");
 
-  if (Array.isArray(value)) return { ok: true, blocks: value, warnings };
-
-  if (typeof value === "object" && value !== null) {
+  const proto: unknown = typeof value === "object" && value ? Object.getPrototypeOf(value) : 0;
+  if (proto === Object.prototype || proto === null) {
     const record = value as Record<string, unknown>;
-    if (Array.isArray(record.blocks)) {
-      if (record.version !== undefined && record.version !== BLOCKQUILT_VERSION) {
+    if (Object.hasOwn(record, "blocks") && Array.isArray(record.blocks)) {
+      const { version } = record;
+      if (version !== undefined && version !== BLOCKQUILT_VERSION) {
+        const shown = typeof version === "string" ? JSON.stringify(version) : typeof version;
         return fail(
           createError(
             "UNSUPPORTED_VERSION",
-            `Unsupported schema version ${JSON.stringify(record.version)}. This release supports version "${BLOCKQUILT_VERSION}".`,
+            `Unsupported schema version ${shown}. This release supports version "${BLOCKQUILT_VERSION}".`,
             { path: "version" },
           ),
-          warnings,
         );
       }
-      return { ok: true, blocks: record.blocks, warnings };
+      return prepareBlocks(record.blocks, "$.blocks");
     }
-    if (typeof record.type === "string") return { ok: true, blocks: [record], warnings };
+    if (typeof record.type === "string") return prepareBlocks([record]);
   }
 
   return fail(
@@ -83,8 +80,49 @@ export function prepareInput(input: unknown, options: ParseOptions = {}): Prepar
       "INVALID_INPUT",
       'Expected a document ({ "version": "1", "blocks": [...] }), an array of blocks, or a single block.',
     ),
-    warnings,
   );
+}
+
+/** Guarded copies of block objects, keyed by the caller's object. */
+const blockCache = new WeakMap<object, GuardResult>();
+
+// A block sits two levels below the root of a document (document > blocks > block).
+const BLOCK_GUARD = { maxJsonDepth: LIMITS.maxJsonDepth - 2 } as const;
+
+/**
+ * Guards each block on its own and caches the clean copy by identity. Blocks
+ * that did not change since the last call (e.g. while the streaming hook adds
+ * new ones) come back as the same object, so React skips re-validating and
+ * re-rendering them.
+ */
+function prepareBlocks(source: readonly unknown[], base?: string): PreparedInput {
+  const maxNodes = LIMITS.maxJsonNodes;
+  const blocks: unknown[] = [];
+  const warnings: string[] = [];
+  // The document object and its array, plus one per block until it is visited.
+  let nodes = 2 + source.length;
+  for (let index = 0; index < source.length && nodes <= maxNodes; index += 1) {
+    const path = base === undefined ? "$" : `${base}[${index}]`;
+    const block = source[index];
+    let result = typeof block === "object" && block ? blockCache.get(block) : undefined;
+    if (!result) {
+      result = guardInput(block, BLOCK_GUARD);
+      if (typeof block === "object" && block) blockCache.set(block, result);
+    }
+    // Rewrite the guard's root path ("$") to the block's position.
+    const relocate = (message: string) => message.replace("$", () => path);
+    if (!result.ok) return fail(createError("INPUT_LIMIT", relocate(result.error)));
+    nodes += result.nodes - 1;
+    for (const warning of result.warnings) warnings.push(relocate(warning));
+    // Values the guard removes (functions, undefined, ...) leave no hole.
+    if (result.value !== undefined) blocks.push(result.value);
+  }
+  if (nodes > maxNodes) {
+    return fail(
+      createError("INPUT_LIMIT", `Input is too large (more than ${maxNodes} JSON values).`),
+    );
+  }
+  return { ok: true, blocks, warnings };
 }
 
 function fail(error: BlockQuiltError, warnings: string[] = []): PreparedInput {

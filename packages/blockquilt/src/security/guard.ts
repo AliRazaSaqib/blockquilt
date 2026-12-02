@@ -13,13 +13,32 @@ export interface GuardOptions {
 }
 
 export type GuardResult =
-  { ok: true; value: unknown; warnings: string[] } | { ok: false; error: string };
+  | {
+      ok: true;
+      value: unknown;
+      warnings: string[];
+      /** Number of JSON values visited (counts toward `maxJsonNodes`). */
+      nodes: number;
+    }
+  | { ok: false; error: string };
+
+/** The chain of objects from the root to the current value, used for cycle detection. */
+interface Ancestor {
+  node: object;
+  parent: Ancestor | null;
+}
 
 interface Frame {
   source: unknown;
   assign: (value: unknown) => void;
   depth: number;
   path: string;
+  ancestors: Ancestor | null;
+}
+
+function isAncestor(chain: Ancestor | null, node: object): boolean {
+  for (let link = chain; link !== null; link = link.parent) if (link.node === node) return true;
+  return false;
 }
 
 /**
@@ -31,6 +50,10 @@ interface Frame {
  * - drops functions, symbols, class instances, `undefined`, NaN and Infinity
  * - rejects cycles, excessive nesting and excessive size
  *
+ * The same object may appear several times (for example one chart point reused
+ * in two series); only true cycles, where an object contains itself, are
+ * rejected. Repeated objects still count toward `maxJsonNodes` every time.
+ *
  * The walk is iterative (explicit stack), so hostile 100k-deep payloads cannot
  * overflow the call stack.
  */
@@ -38,20 +61,27 @@ export function guardInput(input: unknown, options: GuardOptions = {}): GuardRes
   const maxDepth = options.maxJsonDepth ?? LIMITS.maxJsonDepth;
   const maxNodes = options.maxJsonNodes ?? LIMITS.maxJsonNodes;
   const warnings: string[] = [];
-  const seen = new WeakSet<object>();
+  const tooLarge = {
+    ok: false,
+    error: `Input is too large (more than ${maxNodes} JSON values).`,
+  } as const;
 
   let result: unknown = undefined;
   let nodes = 0;
-  const stack: Frame[] = [{ source: input, assign: (v) => (result = v), depth: 0, path: "$" }];
+  // Values queued but not yet visited, so oversized arrays/objects are rejected
+  // before their children are queued (a sparse `new Array(1e9)` must not hang).
+  let queued = 1;
+  const stack: Frame[] = [
+    { source: input, assign: (v) => (result = v), depth: 0, path: "$", ancestors: null },
+  ];
 
   while (stack.length > 0) {
     const frame = stack.pop() as Frame;
     const { source, depth, path } = frame;
 
     nodes += 1;
-    if (nodes > maxNodes) {
-      return { ok: false, error: `Input is too large (more than ${maxNodes} JSON values).` };
-    }
+    queued -= 1;
+    if (nodes > maxNodes) return tooLarge;
 
     if (source === null || typeof source === "string" || typeof source === "boolean") {
       frame.assign(source);
@@ -71,12 +101,14 @@ export function guardInput(input: unknown, options: GuardOptions = {}): GuardRes
     if (depth >= maxDepth) {
       return { ok: false, error: `Input is nested too deeply (more than ${maxDepth} levels).` };
     }
-    if (seen.has(source)) {
+    if (isAncestor(frame.ancestors, source)) {
       return { ok: false, error: `Input contains a circular reference at ${path}.` };
     }
-    seen.add(source);
+    const ancestors: Ancestor = { node: source, parent: frame.ancestors };
 
     if (Array.isArray(source)) {
+      queued += source.length;
+      if (nodes + queued > maxNodes) return tooLarge;
       const copy: unknown[] = [];
       frame.assign(copy);
       // Push in reverse so items are processed in order (keeps warnings ordered).
@@ -87,6 +119,7 @@ export function guardInput(input: unknown, options: GuardOptions = {}): GuardRes
           assign: (v) => (copy[index] = v),
           depth: depth + 1,
           path: `${path}[${index}]`,
+          ancestors,
         });
       }
       continue;
@@ -101,10 +134,13 @@ export function guardInput(input: unknown, options: GuardOptions = {}): GuardRes
     const copy: Record<string, unknown> = {};
     frame.assign(copy);
     const keys = Object.keys(source);
+    queued += keys.length;
+    if (nodes + queued > maxNodes) return tooLarge;
     for (let i = keys.length - 1; i >= 0; i -= 1) {
       const key = keys[i] as string;
       if (DANGEROUS_KEYS.has(key)) {
         warnings.push(`${path}.${key}: dangerous key removed`);
+        queued -= 1;
         continue;
       }
       stack.push({
@@ -121,12 +157,13 @@ export function guardInput(input: unknown, options: GuardOptions = {}): GuardRes
         },
         depth: depth + 1,
         path: `${path}.${key}`,
+        ancestors,
       });
     }
   }
 
   // Arrays may have holes where unsupported values were dropped; compact them.
-  return { ok: true, value: compactArrays(result), warnings };
+  return { ok: true, value: compactArrays(result), warnings, nodes };
 }
 
 /** Removes holes left in arrays by dropped values (iteratively). */

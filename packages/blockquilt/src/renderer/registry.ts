@@ -38,7 +38,8 @@ export function defineBlock<S extends z.ZodType<{ type: string }>>(definition: {
   schema: S;
   component: ComponentType<BlockComponentProps<z.output<S>>>;
 }): BlockDefinition<z.output<S>> {
-  if (!/^[a-z][a-z0-9-]{0,39}$/.test(definition.type)) {
+  // "constructor" and "prototype" name built-in object members, so they are reserved.
+  if (!/^(?!(?:constructor|prototype)$)[a-z][a-z0-9-]{0,39}$/.test(definition.type)) {
     throw new Error(
       `blockquilt: invalid block type "${definition.type}". Use lowercase letters, digits and dashes.`,
     );

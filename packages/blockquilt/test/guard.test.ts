@@ -5,7 +5,7 @@ describe("guardInput", () => {
   it("returns a deep copy of plain JSON", () => {
     const input = { a: [1, "two", true, null, { b: 3 }] };
     const result = guardInput(input);
-    expect(result).toEqual({ ok: true, value: input, warnings: [] });
+    expect(result).toEqual({ ok: true, value: input, warnings: [], nodes: 8 });
     if (result.ok) expect(result.value).not.toBe(input);
   });
 
@@ -68,5 +68,37 @@ describe("guardInput", () => {
     const obj = Object.create(null) as Record<string, unknown>;
     obj.a = 1;
     expect(guardInput(obj)).toMatchObject({ ok: true, value: { a: 1 } });
+  });
+
+  it("accepts the same object used twice (shared, not circular)", () => {
+    const point = { label: "a", value: 1 };
+    const result = guardInput({ series: [{ data: [point] }, { data: [point] }] });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value).toEqual({ series: [{ data: [point] }, { data: [point] }] });
+  });
+
+  it("still rejects true cycles", () => {
+    const loop: Record<string, unknown> = { type: "card" };
+    loop.children = [loop];
+    expect(guardInput(loop)).toEqual({
+      ok: false,
+      error: "Input contains a circular reference at $.children[0].",
+    });
+  });
+
+  it("counts repeated objects toward the node budget", () => {
+    const leaf = Array.from({ length: 10 }, (_, i) => i);
+    const result = guardInput(
+      Array.from({ length: 10 }, () => leaf),
+      { maxJsonNodes: 50 },
+    );
+    expect(result.ok).toBe(false);
+  });
+
+  it("rejects a huge sparse array without walking it", () => {
+    const started = performance.now();
+    const result = guardInput(new Array(1e9));
+    expect(result.ok).toBe(false);
+    expect(performance.now() - started).toBeLessThan(100);
   });
 });

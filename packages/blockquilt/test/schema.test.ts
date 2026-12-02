@@ -58,6 +58,17 @@ describe("block schemas", () => {
     expect(BlockSchema.safeParse({ ...bad, actionId: "go-1" }).success).toBe(true);
   });
 
+  it("rejects identifiers that name built-in object members", () => {
+    for (const name of ["constructor", "prototype"]) {
+      expect(BlockSchema.safeParse({ type: "button", label: "Go", actionId: name }).success).toBe(
+        false,
+      );
+    }
+    expect(
+      BlockSchema.safeParse({ type: "button", label: "Go", actionId: "constructors" }).success,
+    ).toBe(true);
+  });
+
   it("validates table shape and caps rows", () => {
     const columns = [{ key: "a", label: "A" }];
     expect(TableBlockSchema.safeParse({ type: "table", columns: [], rows: [] }).success).toBe(

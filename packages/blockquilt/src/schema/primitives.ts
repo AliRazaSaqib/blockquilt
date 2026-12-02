@@ -15,7 +15,9 @@ export const text = (max: number) =>
 /** Short single-line label (titles, captions, button labels). */
 export const label = (max: number = LIMITS.maxLabelLength) => text(max);
 
-const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_\-.:]*$/;
+// "constructor" and "prototype" are excluded because they name built-in
+// object members (the input guard drops them as keys, too).
+const ID_PATTERN = /^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_\-.:]*$/;
 
 /**
  * Identifier used for block ids, action ids, field names and column keys.
