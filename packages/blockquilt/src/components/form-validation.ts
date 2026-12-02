@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ownValue } from "../own";
 import type { FormField } from "../schema/blocks";
 
 /** Raw input state: strings for text-like inputs, booleans for checkboxes. */
@@ -70,7 +71,7 @@ export function buildFieldValidator(field: FormField): z.ZodType<string | boolea
           return fail(defaultMessages.option);
         return;
       case "date": {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
+        if (!isCalendarDate(value)) {
           return fail(defaultMessages.date);
         }
         // ISO dates compare correctly as strings.
@@ -89,6 +90,13 @@ export function buildFieldValidator(field: FormField): z.ZodType<string | boolea
       return fail(defaultMessages.maxLength(rules.maxLength));
     }
   });
+}
+
+/** True for a real `YYYY-MM-DD` calendar date (rejects 2024-02-31). */
+function isCalendarDate(value: string): boolean {
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value) : NaN;
+  // Date.parse rolls impossible dates over (Feb 31 -> Mar 2), so round-trip it.
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
 }
 
 /** Initial raw values from each field's `defaultValue`. */
@@ -123,7 +131,7 @@ export function validateForm(
   const values: FormValues = {};
 
   for (const field of fields) {
-    const value = raw[field.name];
+    const value = ownValue(raw, field.name);
     const error = validateField(field, value);
     if (error) {
       errors[field.name] = error;

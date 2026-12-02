@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { FormBlock, FormField } from "../schema/blocks";
 import { buttonClasses } from "./Button";
 import { initialValues, validateField, validateForm, type RawFormValues } from "./form-validation";
+import { ownValue } from "../own";
 import { cx, focusRing, surface } from "./styles";
 import type { BlockComponentProps } from "./types";
 
@@ -29,24 +30,30 @@ export function BlockForm({ block, className, emitAction }: BlockComponentProps<
   const [attempted, setAttempted] = useState(false);
   const [status, setStatus] = useState("");
   const [focusRequest, setFocusRequest] = useState(0);
+  // Values of the last successful submit, so a double click submits once.
+  const submitted = useRef("");
 
   useEffect(() => {
     if (focusRequest === 0) return;
     formRef.current
-      ?.querySelector<HTMLElement>('[aria-invalid="true"], [data-blockquilt-invalid]')
+      ?.querySelector<HTMLElement>(
+        ':is(input,select,textarea)[aria-invalid="true"],[data-blockquilt-invalid]',
+      )
       ?.focus();
   }, [focusRequest]);
 
   const update = (field: FormField, value: string | boolean) => {
     setValues((prev) => ({ ...prev, [field.name]: value }));
-    if (attempted || errors[field.name]) {
+    if (attempted || ownValue(errors, field.name)) {
       setErrors((prev) => withError(prev, field.name, validateField(field, value)));
     }
   };
 
   const onBlur = (field: FormField) => {
     if (!attempted) return;
-    setErrors((prev) => withError(prev, field.name, validateField(field, values[field.name])));
+    setErrors((prev) =>
+      withError(prev, field.name, validateField(field, ownValue(values, field.name))),
+    );
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -61,6 +68,9 @@ export function BlockForm({ block, className, emitAction }: BlockComponentProps<
       return;
     }
     setErrors({});
+    const key = JSON.stringify(result.values);
+    if (key === submitted.current) return;
+    submitted.current = key;
     setStatus("Form submitted.");
     emitAction?.({
       actionId: block.actionId ?? block.id,
@@ -99,8 +109,8 @@ export function BlockForm({ block, className, emitAction }: BlockComponentProps<
           key={field.name}
           id={`${baseId}-${field.name}`}
           field={field}
-          value={values[field.name]}
-          error={errors[field.name]}
+          value={ownValue(values, field.name)}
+          error={ownValue(errors, field.name)}
           onChange={(value) => update(field, value)}
           onBlur={() => onBlur(field)}
         />
@@ -120,7 +130,7 @@ export function BlockForm({ block, className, emitAction }: BlockComponentProps<
 
 function withError(errors: Record<string, string>, name: string, error: string | undefined) {
   if (error) return { ...errors, [name]: error };
-  if (!(name in errors)) return errors;
+  if (!Object.hasOwn(errors, name)) return errors;
   const next = { ...errors };
   delete next[name];
   return next;
@@ -190,7 +200,11 @@ function Field({ id, field, value, error, onChange, onBlur }: FieldProps) {
 
   if (field.type === "radio") {
     return (
-      <fieldset aria-describedby={describedBy} className="flex flex-col gap-2">
+      <fieldset
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
+        className="flex flex-col gap-2"
+      >
         <legend className="mb-1 text-sm font-medium text-bq-fg">
           {field.label}
           {field.required && <RequiredMark />}

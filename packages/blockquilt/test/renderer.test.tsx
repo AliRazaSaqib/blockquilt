@@ -316,3 +316,69 @@ describe("<BlockQuilt />", () => {
     expect(screen.getByRole("status")).toHaveTextContent("");
   });
 });
+
+describe("<BlockQuilt /> stability and lookups", () => {
+  it("does not re-render unchanged blocks while new blocks stream in", () => {
+    const renders: Record<string, number> = {};
+    const counted = defineBlock({
+      type: "counted",
+      schema: z.object({ type: z.literal("counted"), name: z.string() }),
+      component: ({ block }: BlockComponentProps<{ type: "counted"; name: string }>) => {
+        renders[block.name] = (renders[block.name] ?? 0) + 1;
+        return <p>{block.name}</p>;
+      },
+    });
+    const registry = createRegistry([counted]);
+    const first = { type: "counted", name: "first" };
+    const second = { type: "counted", name: "second" };
+    const { rerender } = render(<BlockQuilt registry={registry} blocks={[first]} isStreaming />);
+    rerender(<BlockQuilt registry={registry} blocks={[first, second]} isStreaming />);
+    rerender(<BlockQuilt registry={registry} blocks={{ version: "1", blocks: [first, second] }} />);
+    expect(renders).toEqual({ first: 1, second: 1 });
+  });
+
+  it("never renders Object.prototype members for model-chosen keys", () => {
+    const { container } = render(
+      <BlockQuilt
+        devWarnings={false}
+        blocks={[
+          {
+            type: "table",
+            columns: [
+              { key: "toString", label: "A" },
+              { key: "valueOf", label: "B" },
+            ],
+            rows: [{ valueOf: "kept" }],
+          },
+        ]}
+      />,
+    );
+    expect(container).not.toHaveTextContent(/native code|function/);
+    expect(screen.getByText("kept")).toBeInTheDocument();
+  });
+
+  it("ignores inherited members when looking up components and classNames", () => {
+    const onError = vi.fn();
+    render(
+      <BlockQuilt
+        onError={onError}
+        devWarnings={false}
+        components={{}}
+        classNames={{}}
+        blocks={[{ type: "toString" }, { type: "text", content: "fine" }]}
+      />,
+    );
+    expect(screen.getByText("fine")).toBeInTheDocument();
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: "UNKNOWN_BLOCK" }));
+  });
+
+  it("rejects reserved custom block type names", () => {
+    expect(() =>
+      defineBlock({
+        type: "constructor",
+        schema: z.object({ type: z.literal("constructor") }),
+        component: () => null,
+      }),
+    ).toThrow(/invalid block type/);
+  });
+});

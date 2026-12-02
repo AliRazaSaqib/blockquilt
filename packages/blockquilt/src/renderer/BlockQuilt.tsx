@@ -1,5 +1,6 @@
 import {
   createContext,
+  memo,
   useCallback,
   useContext,
   useEffect,
@@ -14,6 +15,7 @@ import { BlockSkeleton } from "../components/Skeleton";
 import { cx } from "../components/styles";
 import type { BlockComponentProps, BlockQuiltAction } from "../components/types";
 import { createError, summarizeIssues, toIssues, type BlockQuiltError } from "../errors";
+import { ownValue } from "../own";
 import { prepareInput } from "../parse";
 import type { Block, BlockType } from "../schema/blocks";
 import { LIMITS } from "../schema/limits";
@@ -231,7 +233,13 @@ function CompletionAnnouncer({
   );
 }
 
-/** Pre-order walk marking every block beyond the `maxBlocks` budget. */
+const NO_OVERFLOW: ReadonlySet<unknown> = new Set();
+
+/**
+ * Pre-order walk marking every block beyond the `maxBlocks` budget. Returns a
+ * shared empty set when nothing overflows, so the render context stays stable
+ * while a response streams in.
+ */
 function findOverflow(blocks: readonly unknown[], maxBlocks: number): ReadonlySet<unknown> {
   const overflow = new Set<unknown>();
   let count = 0;
@@ -249,7 +257,7 @@ function findOverflow(blocks: readonly unknown[], maxBlocks: number): ReadonlySe
       for (let i = group.blocks.length - 1; i >= 0; i -= 1) stack.push(group.blocks[i]);
     }
   }
-  return overflow;
+  return overflow.size === 0 ? NO_OVERFLOW : overflow;
 }
 
 /** Stable React keys: block ids when present and unique, else the index. */
@@ -355,13 +363,26 @@ function resolve(raw: unknown, depth: number, path: string, ctx: RenderContext):
     };
   }
 
-  const component = (ctx.components[type] ?? definition.component) as ComponentType<
+  const component = (ownValue(ctx.components, type) ?? definition.component) as ComponentType<
     BlockComponentProps<{ type: string }>
   >;
   return { ok: true, type, block: result.data, component };
 }
 
-function BlockNode({ raw, depth, path }: { raw: unknown; depth: number; path: string }) {
+/**
+ * Memoized so a block only re-renders when its own raw value changes. With the
+ * identity-preserving `prepareInput`, finished blocks stay untouched while a
+ * response streams in.
+ */
+const BlockNode = memo(function BlockNode({
+  raw,
+  depth,
+  path,
+}: {
+  raw: unknown;
+  depth: number;
+  path: string;
+}) {
   const ctx = useContext(Ctx) as RenderContext;
   const resolution = useMemo(() => resolve(raw, depth, path, ctx), [raw, depth, path, ctx]);
 
@@ -390,10 +411,10 @@ function BlockNode({ raw, depth, path }: { raw: unknown; depth: number; path: st
     >
       <Component
         block={block}
-        className={ctx.classNames[type]}
+        className={ownValue(ctx.classNames, type)}
         renderBlocks={renderBlocks}
         emitAction={ctx.emitAction}
       />
     </BlockErrorBoundary>
   );
-}
+});
