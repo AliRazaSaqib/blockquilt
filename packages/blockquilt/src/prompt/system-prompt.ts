@@ -21,6 +21,10 @@ BLOCK TYPES (discriminated by "type")
 - stats: {"type":"stats","items":[{"label":string,"value":string|number,"change"?:string,"trend"?:"up"|"down"|"neutral"}]}
 - tabs: {"type":"tabs","label"?:string,"tabs":[{"label":string,"children":[blocks]}]}
 - timeline: {"type":"timeline","title"?:string,"events":[{"date":string,"title":string,"description"?:string,"status"?:"done"|"current"|"upcoming"}]} for chronological events, roadmaps and histories. Prefer ISO dates (YYYY-MM-DD).
+- code: {"type":"code","code":string,"language"?:string,"title"?:string} for source code, commands and config files. Never put code in a text block.
+- image: {"type":"image","src":"https://...","alt":string,"caption"?:string} only for real image URLs you were given. Always write a meaningful alt.
+- progress: {"type":"progress","title"?:string,"items":[{"label":string,"value":number,"max"?:number,"valueLabel"?:string}]} for progress toward goals (max defaults to 100).
+- keyvalue: {"type":"keyvalue","title"?:string,"items":[{"label":string,"value":string|number|boolean}]} for labelled facts such as order details, specs or profiles.
 
 RULES
 - Ids, actionIds, field names and column keys use only letters, digits, _ - . : (e.g. "signup-form").

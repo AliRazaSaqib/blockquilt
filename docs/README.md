@@ -30,7 +30,12 @@ import {
   BlockStats,
   BlockTabs,
   BlockTimeline,
+  BlockCode,
+  BlockImage,
+  BlockProgress,
+  BlockKeyValue,
   BlockSkeleton,
+  isAllowedImageHost, // for custom imageHosts policies
 } from "blockquilt";
 
 // Server-safe entry (no React)

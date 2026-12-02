@@ -23,6 +23,7 @@ import { childBlockArrays } from "../schema/walk";
 import { isProduction } from "./env";
 import { BlockErrorBoundary } from "./ErrorBoundary";
 import { DefaultFallback } from "./Fallback";
+import { ImagePolicyContext, isAllowedImageHost, type ImagePolicy } from "./image-policy";
 import { getDefaultRegistry, type BlockRegistry } from "./registry";
 
 /** Component overrides for built-in (typed) or custom block types. */
@@ -71,6 +72,14 @@ export interface BlockQuiltProps {
   classNames?: Partial<Record<string, string>>;
   /** Classes for the root container. */
   className?: string;
+  /**
+   * Image hosts allowed to load in `image` blocks, e.g. `["images.example.com",
+   * "*.cdn.example.com"]`, or a function. Default: none, so images show their
+   * alt text instead. Images load automatically, so a prompt-injected model
+   * could leak data through an image URL; only list hosts you trust, and use
+   * `"*"` (any https host) only if that risk is acceptable for your app.
+   */
+  imageHosts?: readonly string[] | ImagePolicy;
   /** True while the model is still streaming. Sets aria-busy and shows a skeleton. */
   isStreaming?: boolean;
   /** The block currently streaming in, used to pick a matching skeleton. */
@@ -118,7 +127,15 @@ export function BlockQuilt({
   isStreaming = false,
   pending,
   completionMessage = "Response ready.",
+  imageHosts,
 }: BlockQuiltProps) {
+  const imagePolicy = useMemo<ImagePolicy>(
+    () =>
+      typeof imageHosts === "function"
+        ? imageHosts
+        : (url) => isAllowedImageHost(imageHosts ?? [], url),
+    [imageHosts],
+  );
   const prepared = useMemo(() => prepareInput(blocks), [blocks]);
   const rawBlocks = prepared.ok ? prepared.blocks : EMPTY;
   const overflow = useMemo(() => findOverflow(rawBlocks, maxBlocks), [rawBlocks, maxBlocks]);
@@ -186,21 +203,23 @@ export function BlockQuilt({
   }, [overflow, maxBlocks, report]);
 
   return (
-    <Ctx.Provider value={context}>
-      <div
-        data-blockquilt-root=""
-        aria-busy={isStreaming || undefined}
-        className={cx("flex flex-col gap-4 text-bq-fg", className)}
-      >
-        {prepared.ok ? (
-          <BlockList blocks={rawBlocks} depth={1} path="blocks" />
-        ) : (
-          renderFallback(prepared.error)
-        )}
-        {isStreaming && pending && <BlockSkeleton type={pending.type} />}
-        <CompletionAnnouncer isStreaming={isStreaming} message={completionMessage} />
-      </div>
-    </Ctx.Provider>
+    <ImagePolicyContext.Provider value={imagePolicy}>
+      <Ctx.Provider value={context}>
+        <div
+          data-blockquilt-root=""
+          aria-busy={isStreaming || undefined}
+          className={cx("flex flex-col gap-4 text-bq-fg", className)}
+        >
+          {prepared.ok ? (
+            <BlockList blocks={rawBlocks} depth={1} path="blocks" />
+          ) : (
+            renderFallback(prepared.error)
+          )}
+          {isStreaming && pending && <BlockSkeleton type={pending.type} />}
+          <CompletionAnnouncer isStreaming={isStreaming} message={completionMessage} />
+        </div>
+      </Ctx.Provider>
+    </ImagePolicyContext.Provider>
   );
 }
 

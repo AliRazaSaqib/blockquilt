@@ -39,6 +39,11 @@ export { BlockButton, buttonClasses, type ButtonVariant } from "./components/But
 export { BlockStats } from "./components/Stats";
 export { BlockTabs } from "./components/Tabs";
 export { BlockTimeline } from "./components/Timeline";
+export { BlockCode } from "./components/Code";
+export { BlockImage } from "./components/Image";
+export { BlockProgress } from "./components/Progress";
+export { BlockKeyValue } from "./components/KeyValue";
+export { isAllowedImageHost, type ImagePolicy } from "./renderer/image-policy";
 export { BlockSkeleton } from "./components/Skeleton";
 export type { BlockComponentProps, BlockQuiltAction } from "./components/types";
 export {

@@ -135,6 +135,39 @@ export const kitchenSink: BlockQuiltDocument = {
         { date: "Q3 2025", title: "Enterprise tier", status: "upcoming" },
       ],
     },
+    {
+      type: "code",
+      language: "ts",
+      title: "route.ts",
+      code: 'export const GET = () => Response.json({ ok: true });\n\tconsole.log("<script>");',
+    },
+    {
+      type: "image",
+      src: "https://images.example.com/q4.png",
+      alt: "Bar chart of Q4 sales by region",
+      caption: "Source: finance team",
+      width: 640,
+      height: 360,
+    },
+    {
+      type: "progress",
+      title: "Goals",
+      items: [
+        { label: "Q4 sales target", value: 7_200, max: 10_000, valueLabel: "$7.2k of $10k" },
+        { label: "Onboarding", value: 100 },
+      ],
+    },
+    {
+      type: "keyvalue",
+      title: "Order #1042",
+      format: "markdown",
+      items: [
+        { label: "Status", value: "Shipped" },
+        { label: "Total", value: 120.5 },
+        { label: "Gift wrap", value: false },
+        { label: "Tracking", value: "[Track parcel](https://example.com/track/1042)" },
+      ],
+    },
   ],
 };
 

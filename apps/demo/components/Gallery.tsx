@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { BlockQuilt, parseBlocks } from "blockquilt";
 import { galleryExamples } from "@/lib/gallery-examples";
+import { DEMO_IMAGE_HOSTS } from "@/lib/image-hosts";
 
 const toJson = (index: number) =>
   JSON.stringify({ version: "1", blocks: galleryExamples[index]?.blocks ?? [] }, null, 2);
@@ -105,6 +106,7 @@ export function Gallery() {
           <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-4 sm:p-6 dark:border-zinc-700 dark:bg-zinc-900">
             <BlockQuilt
               blocks={text}
+              imageHosts={DEMO_IMAGE_HOSTS}
               devWarnings
               onError={() => {}}
               onAction={(action) => console.info("action", action)}
