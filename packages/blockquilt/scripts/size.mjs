@@ -10,10 +10,14 @@ import { existsSync } from "node:fs";
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = resolve(here, "../dist");
 
-/** Budgets in bytes (min + gzip). Keep these honest; raise them deliberately. */
+/**
+ * Budgets in bytes (min + gzip). Keep these honest; raise them deliberately.
+ * Raised for 0.4.0 (model-loop helpers, new blocks and chart types). These
+ * measure a whole entry; apps that tree-shake pay only for what they import.
+ */
 const entries = [
-  { name: "blockquilt (everything)", file: "index.js", budget: 21 * 1024 },
-  { name: "blockquilt/schema (server)", file: "schema.js", budget: 9 * 1024 },
+  { name: "blockquilt (everything)", file: "index.js", budget: 24 * 1024 },
+  { name: "blockquilt/schema (server)", file: "schema.js", budget: 11 * 1024 },
 ];
 
 const rows = [];

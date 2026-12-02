@@ -15,6 +15,11 @@ export interface BlockQuiltAction {
   blockId?: string;
   /** The form id, for form submits. */
   formId?: string;
+  /**
+   * What the user saw: the button's label, or the form's title. Lets
+   * `toModelMessage` describe the action to a model in plain words.
+   */
+  label?: string;
 }
 
 /** Props received by every block component, built-in or custom. */

@@ -75,6 +75,7 @@ describe("BlockForm", () => {
         start: "",
         terms: true,
       },
+      label: "Sign up",
     });
     expect(screen.getByRole("status")).toHaveTextContent("Form submitted.");
   });

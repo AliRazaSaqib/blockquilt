@@ -40,6 +40,7 @@ export function BlockButton({ block, className, emitAction }: BlockComponentProp
           source: "button",
           payload: block.payload,
           blockId: block.id,
+          label: block.label,
         })
       }
     >
